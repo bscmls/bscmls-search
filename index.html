@@ -7,7 +7,9 @@
 <meta name="description" content="The official public property search of Big Sky Country MLS. Search active listings and open houses across southwest Montana.">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <style>
 :root{--navy:#1B2C4A;--gold:#E2AE4C;--line:#C4C9D0;--soft:#EEF2F7;--muted:#5F6E84;--text:#1F2E4D}
 *{box-sizing:border-box}
@@ -33,23 +35,44 @@ button,input,select{font:inherit}
 .foot img{width:140px;display:block}
 .foot a{color:#fff}
 @media (max-width:760px){.band span+span{display:none}.top .in{height:auto;flex-wrap:wrap;padding:12px 16px;gap:8px}.logo img{width:150px}.nav{margin-left:0;width:100%;justify-content:space-between}.nav a{font-size:14px;padding:8px 8px}.nav a.ext{margin-left:0}}
-/* search */
-.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:12px}
-.head h1{margin:0;font-size:28px;color:var(--navy)}
-.count{font-size:14px;color:var(--muted)}
-.filters{display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1fr 1fr .8fr .8fr;gap:10px;background:var(--soft);border:1px solid #DCE3EC;border-radius:12px;padding:14px}
-.f label{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
-.f select,.f input[type=text]{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
-.row2{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-.chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer}
+/* search: full-width split view (map left, listings right) */
+body.app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+body.app .foot{display:none}
+#vSearch{flex:1;min-height:0;display:flex;flex-direction:column}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid #DCE3EC;background:#fff}
+.fbar input[type=text],.fbar select{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
+.fbar input[type=text]{flex:1 1 260px;min-width:200px}
+.fbar select{flex:0 1 auto}
+.chk{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chk input{width:18px;height:18px;accent-color:var(--navy)}
-.sp{flex:1}
-.sortsel{height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;padding:0 8px}
+.lnk{border:0;background:none;color:var(--navy);font-weight:600;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:0 4px}
+.panes{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+#map{height:100%;min-height:0;border-right:1px solid #DCE3EC}
+.list{overflow-y:auto;min-height:0;padding:16px 18px 10px;overscroll-behavior:contain}
+.lhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
+.lhead h1{margin:0;font-size:24px;color:var(--navy)}
+.count{font-size:14px;color:var(--muted)}
+.lopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
+.lopts .sp{flex:1}
+.sortsel{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13.5px;padding:0 8px}
+.seg.mtog{display:none}
 .seg{display:inline-flex;border:1.5px solid var(--navy);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:#fff;color:var(--navy);font-weight:600;font-size:13.5px;padding:0 14px;height:35px;cursor:pointer}
+.seg button{border:0;background:#fff;color:var(--navy);font-weight:600;font-size:13.5px;padding:0 14px;height:34px;cursor:pointer}
 .seg button.on{background:var(--navy);color:#fff}
-.lnk{border:0;background:none;color:var(--navy);font-weight:600;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card.hl{box-shadow:0 0 0 2px var(--gold)}
+.pin.hl{background:var(--gold);color:var(--navy);z-index:1000;position:relative}
+.clu{background:none;border:0}
+.clu span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--navy);color:#fff;font:600 13px Lexend,sans-serif;box-shadow:0 0 0 5px rgba(27,44,74,.25),0 2px 6px rgba(0,0,0,.3)}
+@media (max-width:900px){
+  body.app{height:auto;overflow:visible;display:block}body.app .foot{display:block}
+  .panes{display:block}.list{overflow:visible;padding:14px 14px 6px}
+  #map{height:70vh;border:0;display:none}.panes.showmap #map{display:block}.panes.showmap .list .grid,.panes.showmap .list .pager{display:none}
+  .seg.mtog{display:inline-flex}.lopts .chk{display:none}
+  .fbar input[type=text]{flex-basis:100%}.fbar select{flex:1 1 30%}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
 .card:hover{box-shadow:0 6px 18px rgba(27,44,74,.14);transform:translateY(-2px)}
 .ph{position:relative;aspect-ratio:16/10;background:#DCE3EC;overflow:hidden}
@@ -75,7 +98,6 @@ button,input,select{font:inherit}
 .pager button{min-width:38px;height:38px;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;padding:0 10px}
 .pager button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .pager button:disabled{opacity:.4;cursor:default}
-#map{height:620px;border:1px solid var(--line);border-radius:12px;margin-top:18px}
 .pin{background:var(--navy);color:#fff;font:600 12px Lexend,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-100%);display:inline-block}
 .pin.oh{background:#A8781E}
 .leaflet-div-icon{background:none;border:0}
@@ -123,11 +145,12 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 .court b{color:var(--navy)}
 .court small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
 #dmap{height:300px;border-radius:12px;border:1px solid var(--line)}
-@media (max-width:980px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}.f.kw{grid-column:1/-1}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dtop{grid-template-columns:1fr}.side{position:static}}
-@media (max-width:600px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.gal{grid-template-columns:1fr}.gside{display:none}.kv{grid-template-columns:1fr}.head h1{font-size:23px}.dprice{font-size:26px}#map{height:480px}}
+#vDetail{max-width:1240px;margin:0 auto;padding:20px 16px 8px}
+@media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:600px){.gal{grid-template-columns:1fr}.gside{display:none}.kv{grid-template-columns:1fr}.dprice{font-size:26px}}
 </style>
 </head>
-<body>
+<body class="app">
 <header class="top"><div class="in">
   <a class="logo" href="https://bscmls.com/" aria-label="Big Sky Country MLS home"><img src="logo-white.png" alt="Big Sky Country MLS"></a>
   <nav class="nav" aria-label="Main">
@@ -137,42 +160,41 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
   </nav>
 </div></header>
 <div class="band"><div class="in"><span><b>Public Property Search</b> · the official listing search of Big Sky Country MLS</span><span>Listings from BSCMLS brokerages across southwest Montana</span></div></div>
-<div class="wrap">
-
 <!-- SEARCH VIEW -->
 <div id="vSearch">
-  <div class="head"><h1 id="title">Property Search</h1><div class="count" id="count"></div></div>
-  <div class="filters">
-    <div class="f kw"><label for="fKw">Search</label><input type="text" id="fKw" placeholder="Address, city, subdivision or MLS #"></div>
-    <div class="f"><label for="fCity">City</label><select id="fCity"><option value="">All cities</option></select></div>
-    <div class="f"><label for="fType">Property type</label><select id="fType"><option value="">All types</option></select></div>
-    <div class="f"><label for="fMin">Min price</label><select id="fMin"></select></div>
-    <div class="f"><label for="fMax">Max price</label><select id="fMax"></select></div>
-    <div class="f"><label for="fBeds">Beds</label><select id="fBeds"></select></div>
-    <div class="f"><label for="fBaths">Baths</label><select id="fBaths"></select></div>
-    <div class="row2">
-      <label class="chk"><input type="checkbox" id="fOh"> Open houses only</label>
-      <select class="sortsel hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select>
-      <button class="lnk" id="reset" type="button">Reset filters</button>
-      <span class="sp"></span>
-      <select class="sortsel" id="fSort" aria-label="Sort">
-        <option value="new">Newest listings</option><option value="plo">Price: low to high</option><option value="phi">Price: high to low</option><option value="oh">Open house: soonest</option>
-      </select>
-      <div class="seg"><button id="bGrid" class="on" type="button">Grid</button><button id="bMap" type="button">Map</button></div>
+  <div class="fbar">
+    <input type="text" id="fKw" placeholder="Address, city, subdivision or MLS #" aria-label="Search">
+    <select id="fCity" aria-label="City"><option value="">All cities</option></select>
+    <select id="fType" aria-label="Property type"><option value="">All property types</option></select>
+    <select id="fMin" aria-label="Min price"></select>
+    <select id="fMax" aria-label="Max price"></select>
+    <select id="fBeds" aria-label="Beds"></select>
+    <select id="fBaths" aria-label="Baths"></select>
+    <label class="chk"><input type="checkbox" id="fOh"> Open houses only</label>
+    <select class="hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select>
+    <button class="lnk" id="reset" type="button">Reset</button>
+  </div>
+  <div class="panes" id="panes">
+    <div id="map"></div>
+    <div class="list" id="list">
+      <div class="lhead"><h1 id="title">Property Search</h1><div class="count" id="count"></div></div>
+      <div class="lopts">
+        <label class="chk"><input type="checkbox" id="fBounds" checked> Search as I move the map</label>
+        <span class="sp"></span>
+        <select class="sortsel" id="fSort" aria-label="Sort">
+          <option value="new">Newest listings</option><option value="plo">Price: low to high</option><option value="phi">Price: high to low</option><option value="oh">Open house: soonest</option>
+        </select>
+        <div class="seg mtog"><button id="bList" class="on" type="button">List</button><button id="bMap" type="button">Map</button></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="pager" id="pager"></div>
+      <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Listings are courtesy of the listing agent and brokerage shown and may not include every property listed with Big Sky Country MLS. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd"></span></div>
     </div>
   </div>
-  <div class="grid" id="grid"></div>
-  <div class="pager" id="pager"></div>
-  <div id="map" class="hidden"></div>
 </div>
 
 <!-- DETAIL VIEW -->
 <div id="vDetail" class="hidden"></div>
-
-<div class="disc">
-  Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Listings are courtesy of the listing agent and brokerage shown and may not include every property listed with Big Sky Country MLS. Open house dates and times are entered by the listing agent and are subject to change. <span id="upd"></span>
-</div>
-</div>
 <footer class="foot"><div class="in"><img src="logo-white.png" alt="Big Sky Country MLS"><span>&copy; <span id="yr"></span> Big Sky Country MLS · <a href="https://bscmls.com/">bscmls.com</a></span></div></footer>
 
 <script>
@@ -180,12 +202,14 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 const PHOTO_BASE = "";
 const PER = 24;
 const PRICES=[100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1250000,1500000,2000000,3000000,5000000,10000000];
-const TYPE_NAMES={Residential:"Residential",Land:"Land",Farm:"Farm & Ranch",CommercialSale:"Commercial",BusinessOpportunity:"Business Opportunity",ResidentialIncome:"Multi-Family",ResidentialLease:"Residential Lease",CommercialLease:"Commercial Lease"};
+const TYPE_NAMES={Residential:"Residential",Land:"Land",Farm:"Farm & Ranch",CommercialSale:"Commercial Sale",BusinessOpportunity:"Business Opportunity",ResidentialIncome:"Multi-Family",ResidentialLease:"Residential Lease",CommercialLease:"Commercial Lease"};
 const SUB_NAMES={SingleFamilyResidence:"Single Family",Condominium:"Condominium",Townhouse:"Townhouse",ManufacturedHome:"Manufactured Home",UnimprovedLand:"Unimproved Land",BuildingLand:"Building Land",ManufacturedOnLand:"Manufactured On Land"};
 const typeLine=x=>[TYPE_NAMES[x.t]||words(x.t||""),x.st?(SUB_NAMES[x.st]||words(x.st)):""].filter(Boolean).join(" - ");
 const $=id=>document.getElementById(id);
-let ALL=[], page=1, view="grid", map=null, layer=null, dmap=null, gal={i:0,n:0,k:""};
+const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSale","CommercialLease"];
+let ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
+let UPD="",listY=0,needFit=false,fromSearch=false,lastView="";
 
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money=n=>"$"+Math.round(n).toLocaleString("en-US");
@@ -218,20 +242,23 @@ function factsHtml(x){
 /* ---------- search ---------- */
 function setup(){
   opt($("fCity"),[...new Set(ALL.map(x=>x.c))].sort().map(c=>[c,c]));
-  opt($("fType"),[...new Set(ALL.map(x=>x.t))].sort().map(t=>[t,TYPE_NAMES[t]||words(t)]));
-  opt($("fMin"),[["","No min"],...PRICES.map(p=>[p,short(p)])]);
-  opt($("fMax"),[["","No max"],...PRICES.map(p=>[p,short(p)])]);
-  opt($("fBeds"),[["","Any"],...[1,2,3,4,5].map(n=>[n,n+"+"])]);
-  opt($("fBaths"),[["","Any"],...[1,2,3,4].map(n=>[n,n+"+"])]);
+  const types=[...new Set(ALL.map(x=>x.t))].sort((a,b)=>((TYPE_ORDER.indexOf(a)+1)||99)-((TYPE_ORDER.indexOf(b)+1)||99)||a.localeCompare(b));
+  opt($("fType"),types.map(t=>[t,TYPE_NAMES[t]||words(t)]));
+  opt($("fMin"),[["","Min price"],...PRICES.map(p=>[p,short(p)])]);
+  opt($("fMax"),[["","Max price"],...PRICES.map(p=>[p,short(p)])]);
+  opt($("fBeds"),[["","Any beds"],...[1,2,3,4,5].map(n=>[n,n+"+ beds"])]);
+  opt($("fBaths"),[["","Any baths"],...[1,2,3,4].map(n=>[n,n+"+ baths"])]);
   opt($("fDate"),[...new Set(ALL.flatMap(x=>x.oh.map(o=>dayKey(o.start))))].sort().map(k=>[k,dayLabel(k)]));
   if(P.get("oh")==="1"){$("fOh").checked=true;$("fSort").value="oh";$("title").textContent="Open Houses";document.title="Open Houses | Big Sky Country MLS"}
   $(P.get("oh")==="1"?"nOh":"nSearch").classList.add("on");$("yr").textContent=new Date().getFullYear();
   if(P.get("city"))$("fCity").value=P.get("city");
   const ids=["fCity","fType","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
-  ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw()}));
-  let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw()},200)});
-  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";page=1;draw()};
-  $("bGrid").onclick=()=>setView("grid");$("bMap").onclick=()=>setView("map");
+  ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
+  $("fBounds").addEventListener("change",()=>{page=1;drawList()});
+  let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
+  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";page=1;draw(true)};
+  $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
+  initMap();
 }
 function filtered(){
   const kw=$("fKw").value.trim().toLowerCase(),c=$("fCity").value,ty=$("fType").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
@@ -247,7 +274,7 @@ function filtered(){
 }
 function card(x){
   const o=x.oh[0];
-  return `<a class="card" href="#/listing/${x.k}">
+  return `<a class="card" data-k="${x.k}" href="#/listing/${x.k}">
     <div class="ph">${img(photo(x.k,1),x.a||"Listing photo")}
       ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}</div>`:""}
       ${x.dom<=7?`<div class="tag">New</div>`:x.s==="ActiveUnderContract"?`<div class="tag">Under contract</div>`:""}</div>
@@ -257,35 +284,56 @@ function card(x){
       <div class="mls">MLS #${esc(x.mls)}<br>${SRC}</div>
       <div class="office">${avatar(x,"s")}<span>Listing courtesy of ${courtesy(x)}</span></div></div></a>`;
 }
-function draw(){
-  const r=filtered(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
-  $("count").textContent=r.length?`${r.length.toLocaleString("en-US")} listing${r.length>1?"s":""}`:"";
-  if(view==="map"){drawMap(r);return}
+/* filters changed: rebuild map pins (refit=true) and the list */
+function draw(refit){
+  CUR=filtered();
+  if(refit!==false){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit=true;else fitTo(CUR)}
+  drawList();
+}
+function inView(){
+  if(!$("fBounds").checked||!map||!map._loaded||!$("map").offsetWidth)return CUR;
+  const b=map.getBounds();
+  return CUR.filter(x=>x.la&&x.lo&&x.a&&b.contains([x.la,x.lo]));
+}
+function drawList(){
+  const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
+  const n=r.length.toLocaleString("en-US");
+  $("count").textContent=r.length?`${n} listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth?" in this map area":""}`:"";
   const sl=r.slice((page-1)*PER,page*PER);
-  $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings match your search. Try widening your filters.</div>`;
+  $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
   let h="";
   if(pages>1){
     const nums=[];for(let i=1;i<=pages;i++)if(i===1||i===pages||Math.abs(i-page)<=2)nums.push(i);else if(nums[nums.length-1]!=="…")nums.push("…");
     h=`<button ${page===1?"disabled":""} data-p="${page-1}" aria-label="Previous page">‹</button>`+nums.map(i=>i==="…"?`<button disabled>…</button>`:`<button class="${i===page?"on":""}" data-p="${i}">${i}</button>`).join("")+`<button ${page===pages?"disabled":""} data-p="${page+1}" aria-label="Next page">›</button>`;
   }
   $("pager").innerHTML=h;
-  $("pager").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{page=+b.dataset.p;draw();$("vSearch").scrollIntoView({behavior:"smooth"})});
+  $("pager").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{page=+b.dataset.p;drawList();$("list").scrollTo({top:0,behavior:"smooth"});if(window.innerWidth<=900)$("list").scrollIntoView({behavior:"smooth"})});
+  $("grid").querySelectorAll(".card").forEach(c=>{const k=c.dataset.k;c.onmouseenter=()=>hl(k,true);c.onmouseleave=()=>hl(k,false)});
 }
-function setView(v){
-  view=v;$("bGrid").classList.toggle("on",v==="grid");$("bMap").classList.toggle("on",v==="map");
-  ["grid","pager"].forEach(id=>$(id).classList.toggle("hidden",v==="map"));$("map").classList.toggle("hidden",v!=="map");
-  if(v==="map"&&!map){map=L.map("map",{scrollWheelZoom:false}).setView([45.9,-111.6],8);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);layer=L.layerGroup().addTo(map)}
-  draw();if(map)setTimeout(()=>map.invalidateSize(),50);
+function hl(k,on){const m=markers[k];const el=m&&m._icon&&m._icon.querySelector(".pin");if(el)el.classList.toggle("hl",on)}
+function initMap(){
+  map=L.map("map",{scrollWheelZoom:true,zoomControl:true}).setView([45.9,-111.6],8);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+  layer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):L.layerGroup();
+  layer.addTo(map);
+  map.on("moveend",()=>{page=1;drawList()});
 }
-function drawMap(r){
-  layer.clearLayers();const pts=[];
-  r.filter(x=>x.la&&x.lo&&x.a).forEach(x=>{     // no map pin when the seller withheld the address
-    pts.push([x.la,x.lo]);
-    L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin${x.oh.length?" oh":""}">${short(x.p)}</span>`,iconSize:null})})
-     .bindPopup(`<div class="pop"><div class="p">${money(x.p)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`).addTo(layer);
+function buildMarkers(r){
+  layer.clearLayers();markers={};
+  const ms=r.filter(x=>x.la&&x.lo&&x.a).map(x=>{     // no map pin when the seller withheld the address
+    const m=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin${x.oh.length?" oh":""}">${short(x.p)}</span>`,iconSize:null})})
+     .bindPopup(`<div class="pop"><div class="p">${money(x.p)}</div><div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`);
+    markers[x.k]=m;return m;
   });
-  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
+  if(layer.addLayers)layer.addLayers(ms);else ms.forEach(m=>layer.addLayer(m));
+}
+function fitTo(r){
+  const pts=r.filter(x=>x.la&&x.lo&&x.a).map(x=>[x.la,x.lo]);
+  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
+}
+function mobileView(showMap){
+  $("panes").classList.toggle("showmap",showMap);$("bMap").classList.toggle("on",showMap);$("bList").classList.toggle("on",!showMap);
+  if(showMap)setTimeout(()=>{map.invalidateSize();fitTo(CUR)},50);
 }
 
 /* ---------- detail ---------- */
@@ -301,7 +349,7 @@ async function showDetail(k){
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
   $("vDetail").innerHTML=`
-    <button class="back" onclick="history.length>1?history.back():location.hash=''">‹ Back to search</button>
+    <button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
     <div class="gal">
       <div class="gmain" id="gmain"></div>
       <div class="gside"><div>${img(photo(k,2),"")}</div><div>${img(photo(k,3),"")}</div></div>
@@ -328,7 +376,8 @@ async function showDetail(k){
         <div class="agent">${avatar(x,"l")}<div class="nm">${esc(x.ag||"")}</div></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
         <small>Contact the listing brokerage for more information or to schedule a showing.</small></div></div>
-    </div></div>`;
+    </div></div>
+    <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   drawGal();
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],14);
@@ -345,16 +394,17 @@ document.addEventListener("keydown",e=>{if(!$("vDetail").classList.contains("hid
 let scrollY0=0;
 function route(){
   const m=location.hash.match(/^#\/listing\/(\w+)/);
-  if(m){scrollY0=window.scrollY;$("vSearch").classList.add("hidden");$("vDetail").classList.remove("hidden");showDetail(m[1]);window.scrollTo(0,0)}
-  else{$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");if(map)map.invalidateSize();window.scrollTo(0,scrollY0)}
+  if(m){fromSearch=lastView==="search";lastView="detail";scrollY0=window.scrollY;listY=$("list").scrollTop;document.body.classList.remove("app");$("vSearch").classList.add("hidden");$("vDetail").classList.remove("hidden");showDetail(m[1]);window.scrollTo(0,0)}
+  else{lastView="search";$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");document.body.classList.add("app");if(map){map.invalidateSize();if(needFit){needFit=false;fitTo(CUR)}}window.scrollTo(0,scrollY0);$("list").scrollTop=listY}
 }
 window.addEventListener("hashchange",route);
 
 fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   const now=new Date();
   ALL=j.items.map(x=>({...x,oh:(x.oh||[]).filter(o=>d(o.end)>now).sort((a,b)=>d(a.start)-d(b.start))}));
-  if(j.updated)$("upd").textContent="Last updated "+new Date(j.updated).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+".";
-  setup();draw();route();
+  if(j.updated)UPD="Last updated "+new Date(j.updated).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+".";
+  document.querySelectorAll(".upd").forEach(e=>e.textContent=UPD);
+  setup();route();draw(true);
 }).catch(()=>{$("grid").innerHTML=`<div class="empty">Listings couldn't be loaded. Please try again later.</div>`});
 </script>
 </body>
