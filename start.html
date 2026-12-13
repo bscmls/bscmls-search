@@ -30,10 +30,12 @@
   .sgi small{display:block;font-size:12.5px;color:var(--muted)}
   .sgic{flex:none;width:30px;height:30px;border-radius:50%;background:#EEF2F7;display:flex;align-items:center;justify-content:center}
   .sgic svg{width:16px;height:16px;fill:var(--navy)}
-  .links{position:relative;z-index:1;display:flex;justify-content:center;flex-wrap:wrap;gap:10px 26px;margin-top:18px;font-size:14.5px}
-  .links a{color:#fff;text-decoration:none;font-weight:500;border-bottom:1.5px solid rgba(226,174,76,.8);padding-bottom:2px}
-  .links a:hover{color:var(--gold)}
+  /* two outlined buttons sit down on the mountains, under the suggestion list */
+  .links{position:absolute;z-index:1;left:0;right:0;bottom:72px;display:flex;justify-content:center;flex-wrap:wrap;gap:14px 24px;padding:0 16px}
+  .links a{display:flex;align-items:center;justify-content:center;min-width:280px;height:50px;padding:0 22px;color:#fff;text-decoration:none;font-weight:600;font-size:15.5px;border:2px solid #fff;border-radius:6px;background:rgba(27,44,74,.35)}
+  .links a:hover{background:#fff;color:var(--navy)}
   .hint{position:relative;z-index:1;margin-top:12px;font-size:12.5px;color:#AFC0D8}
+  @media (max-width:640px){.links{bottom:40px}.links a{min-width:0;flex:1 1 100%;height:44px;font-size:14.5px}}
   @media (max-width:560px){.hero{padding-top:30px}.bar button span{display:none}.bar button{padding:0 16px}.lead{font-size:14px}}
 </style>
 </head>
@@ -67,6 +69,7 @@
   let IDX = null;
   fetch("data/suggest.json", { cache: "no-store" }).then(r => r.json()).then(j => { IDX = j; }).catch(() => {});
   const q = document.getElementById("q");
+  if (window.innerWidth < 560) q.placeholder = "Address, city, ZIP or MLS #";
   const go = it => {
     const url = SEARCH_PAGE + BSCSuggest.toQuery(it);
     const a = document.createElement("a");  // a normal new-tab link, so pop-up blockers allow it
