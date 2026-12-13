@@ -401,6 +401,7 @@ const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSal
 let CURX=null,CURDET=null,ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
 // "Current location" from the start page: ask for the position right away, before listings load
+if(P.get("near")){document.body.classList.add("mapon");const _b=()=>{$("bMap").classList.add("on");$("bList").classList.remove("on")};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",_b):_b()}
 const NEARGEO=P.get("near")&&navigator.geolocation?new Promise(r=>navigator.geolocation.getCurrentPosition(r,()=>r(null),{timeout:8000,maximumAge:600000,enableHighAccuracy:false})):null;
 let UPD="",listY=0,needFit=false,fromSearch=false,lastView="";
 
@@ -888,10 +889,12 @@ fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   const asked=["county","city","q","zip","mls"].some(k=>P.get(k));
   draw(true,!asked);
   if(NEARGEO){
+    mapView(true);   // open straight into the map while the browser finds the location
     const ov=document.createElement("div");ov.className="locov";ov.innerHTML="<span>Finding homes near you…</span>";$("map").appendChild(ov);
     NEARGEO.then(p=>setTimeout(()=>{   // after the first render's home view has run
       needFit=false;
-      if(p){$("fBounds").checked=true;mapView(true);map.setView([p.coords.latitude,p.coords.longitude],12,{animate:false})}
+      if(p){$("fBounds").checked=true;map.setView([p.coords.latitude,p.coords.longitude],12,{animate:false})}
+      else mapView(false);   // location blocked or unavailable: back to the list
       setTimeout(()=>ov.remove(),150);
     },120));
   }
