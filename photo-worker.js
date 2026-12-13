@@ -2,7 +2,7 @@
 // URLs: https://<worker>/<ListingKey>/<photo number>   e.g. /1197202560/1   (listing photos)
 //       https://<worker>/agent/<MemberKey>                e.g. /agent/8856020  (agent headshot)
 // Holds the Trestle credentials as Worker secrets (TRESTLE_CLIENT_ID, TRESTLE_CLIENT_SECRET),
-// so they never appear in the public site. Serves a photo only for an Active / Active Under Contract
+// so they never appear in the public site. Serves a photo only for an Active, Active Under Contract or Pending
 // BSCMLS listing whose IDX Include flag is Yes. Photos are cached at Cloudflare for a day.
 
 const BASE = "https://api.cotality.com/trestle";
@@ -37,7 +37,7 @@ async function mediaList(key, env, ctx) {
   if (!r.ok) throw new Error("property " + r.status);
   const p = (await r.json()).value?.[0];
   const ok = p && p.InternetEntireListingDisplayYN === true && p.OriginatingSystemSubName === "SWMT_BSC"
-             && ["Active", "ActiveUnderContract"].includes(p.StandardStatus);
+             && ["Active", "ActiveUnderContract", "Pending"].includes(p.StandardStatus);
   const list = ok ? (p.Media || []).map(m => m.MediaURL).filter(Boolean) : [];
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(list), { headers: { "Cache-Control": "max-age=3600" } })));
   return list;
