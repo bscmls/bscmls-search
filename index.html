@@ -231,6 +231,9 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .kv div span:first-child{color:var(--muted)}
 .kv div span:last-child{text-align:right;font-weight:500}
 .side{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
+.pin2{opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
+.pin2.on{opacity:1;transform:none}
+.pin2 .dprice{font-size:24px}.pin2 .daddr{font-size:16px;margin-top:2px}.pin2 .dcity{font-size:13.5px}
 .box{border:1px solid var(--line);border-radius:12px;padding:16px}
 .box h3{margin:0 0 10px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .ohrow{display:flex;justify-content:space-between;font-size:14.5px;padding:7px 0;border-bottom:1px solid #EEF0F3}
@@ -260,7 +263,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .inqdone{margin-top:14px;padding:12px 14px;border-radius:8px;background:#E8EEF6;color:var(--navy);font-size:14px}
 #dmap{height:300px;border-radius:12px;border:1px solid var(--line)}
 #vDetail{max-width:1240px;margin:0 auto;padding:20px 16px 8px}
-@media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}.pin2{display:none}}
 @media (max-width:600px){.gal{grid-template-columns:1fr}.gside{display:none}.seeall{right:10px;bottom:10px;padding:8px 12px;font-size:13.5px}.kv{grid-template-columns:1fr}.dprice{font-size:26px}}
 
 /* criteria area: two sizes smaller than the original */
@@ -828,9 +831,15 @@ async function showDetail(k){
         <div class="agent">${avatar(x,"l")}<div class="nm">${esc(x.ag||"")}</div></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
         ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
+      <div class="box pin2" id="pin2" aria-hidden="true"><div class="dprice">${priceOf(x)}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div></div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);
+  // once the price/address scroll out of view, show them under the agent box
+  const pin2=$("pin2"),dp=document.querySelector("#vDetail .dtop .dcity");
+  if(pin2&&dp&&"IntersectionObserver" in window){
+    new IntersectionObserver(([en])=>{const show=!en.isIntersecting&&en.boundingClientRect.top<0;pin2.classList.toggle("on",show);pin2.setAttribute("aria-hidden",!show)}).observe(dp);
+  }
   document.querySelector("#vDetail .gal").addEventListener("click",e=>{const el=e.target.closest("[data-p]");if(el)openViewer(+el.dataset.p)});
   if($("remBtn")){
     let open=false;
