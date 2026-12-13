@@ -181,6 +181,7 @@ body.app .foot{display:none}
 #pv .pvstrip img{width:100%;height:100%;object-fit:cover;display:block}
 #pv .pvr{background:#fff;color:var(--text);padding:26px 24px;overflow:auto}
 #pv .pvr .dprice{font-size:28px}
+#pv .pvr .pvmore{margin:10px 0 2px;font-size:14.5px}#pv .pvr .pvmore div{display:flex;gap:8px;padding:2px 0}#pv .pvr .pvmore span{color:var(--muted);min-width:92px}#pv .pvr .pvmore b{color:#1b2c4a;font-weight:600}
 #pv .pvr .pvfacts{font-size:15px;margin:6px 0 4px}#pv .pvr .pvfacts span+span:before{content:"·";margin:0 7px;color:var(--muted)}
 #pv .pvr hr{border:0;border-top:1px solid #EEF0F3;margin:16px 0}
 @media (max-width:900px){#pv{grid-template-columns:1fr}#pv .pvr{display:none}}
@@ -385,6 +386,11 @@ const SRC="Source: Big Sky Country MLS";
 const addrOf=x=>x.a?esc(x.a):"Address withheld by seller";
 function img(src,alt){return src?`<div class="none">Photo unavailable</div><img src="${src}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()">`:`<div class="none">Photo coming soon</div>`}
 function opt(sel,items){sel.insertAdjacentHTML("beforeend",items.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join(""))}
+function pvMore(x){   // year built + subdivision for the photo viewer
+  const det=CURDET||{},yb=det.yb||x.yb,sd=det.subd||x.sd;
+  const r=[yb?["Year built",yb]:null,sd&&!/^(other|none|n\/a)$/i.test(sd)?["Subdivision",sd]:null].filter(Boolean);
+  return r.length?`<div class="pvmore">${r.map(([k,v])=>`<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join("")}</div>`:"";
+}
 function factsHtml(x){
   const f=[];
   if(!isLand(x)){if(x.bd!=null)f.push(`<span><b>${x.bd}</b> bd</span>`);if(x.ba!=null)f.push(`<span><b>${x.ba}</b> ba</span>`);}
@@ -731,6 +737,7 @@ function openViewer(i){
       <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype">${esc(typeLine(x))}</div>
       <div class="pvfacts">${factsHtml(x)}</div>
       <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
+      ${pvMore(x)}
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
       ${x.oh.length?`<hr><div class="ohrow"><b>Open house</b><span>${dayLabel(dayKey(x.oh[0].start))} · ${range(x.oh[0])}</span></div>`:""}
       <hr><div class="court"><div class="agent">${avatar(x,"s")}<b>${esc(x.ag||"")}</b></div><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
