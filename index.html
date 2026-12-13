@@ -688,6 +688,7 @@ async function showDetail(k){
         ${!isLand(x)&&x.ba!=null?`<div class="stat"><b>${x.ba}</b><span>Baths</span></div>`:""}
         ${x.sf&&!isLand(x)?`<div class="stat"><b>${x.sf.toLocaleString("en-US")}</b><span>Sq ft</span></div>`:""}
         ${x.ac?`<div class="stat"><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b><span>Acres</span></div>`:""}
+        ${(det.yb||x.yb)?`<div class="stat"><b>${esc(String(det.yb||x.yb))}</b><span>Year built</span></div>`:""}
         <div class="stat"><b>${x.dom}</b><span>Days on market</span></div>
       </div>
       ${det.r?`<h2 class="sec sech">About this property${det.r.length>REM_LIMIT?`<button class="morebtn" id="remBtn" type="button" aria-expanded="false" aria-controls="remTxt">Show more ▾</button>`:""}</h2><div class="remarks" id="remTxt">${remHtml(det.r,false)}</div>`:""}
