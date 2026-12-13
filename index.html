@@ -50,7 +50,9 @@ body.app .foot{display:none}
 .sgic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}.sgic svg{width:15px;height:15px;fill:var(--navy)}
 .fbar select{flex:0 1 auto}
 .fbar2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 16px;padding:8px 16px;border-bottom:1px solid #DCE3EC;background:#fff}
-.fbar2 .count{font-size:15px;text-align:center;color:#1b2c4a}
+.fbar2 .count{font-size:15px;text-align:center;color:#1b2c4a;background:#E8EEF6;border:1px solid #D3DDEA;border-radius:999px;padding:6px 16px;justify-self:center}
+.fbar2 .count:empty{display:none}
+.fbar2 .count b{font-weight:700}
 .fbar2 .chk{justify-self:start;pointer-events:none;cursor:default}.fbar2 .chk input{pointer-events:auto;cursor:pointer;width:18px;height:18px;margin:0}
 .fbar2 select{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
 .ohgrp{display:flex;align-items:center;gap:12px;justify-content:flex-end;flex-wrap:wrap}
@@ -106,7 +108,7 @@ body.app .foot{display:none}
   body.app{height:auto;overflow:visible;display:block}body.app .foot{display:block}
   .panes{display:block}.list{overflow:visible;padding:14px 14px 6px}
   #map{height:70vh;border:0;display:none}.panes.showmap #map{display:block}.panes.showmap .list .grid,.panes.showmap .list .pager{display:none}
-  .seg.mtog{display:inline-flex}.lopts{display:flex}.fbar2 .bnd{display:none}.fbar2{grid-template-columns:1fr;justify-items:stretch}.fbar2 .count{text-align:left}.ohgrp{justify-content:flex-start}
+  .seg.mtog{display:inline-flex}.lopts{display:flex}.fbar2 .bnd{display:none}.fbar2{grid-template-columns:1fr;justify-items:stretch}.fbar2 .count{justify-self:start}.ohgrp{justify-content:flex-start}
   .fbar .kw{flex-basis:100%}.ptwrap{flex:1 1 30%}.selbtn{width:100%;min-width:0}.ptpanel{width:min(300px,90vw)}.fbar select{flex:1 1 30%}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -591,7 +593,7 @@ function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   const n=r.length.toLocaleString("en-US");
   $("mCount").textContent=`${CUR.length.toLocaleString("en-US")} matching listing${CUR.length===1?"":"s"}`;
-  $("count").textContent=r.length?`${n} listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth&&!EXACT?" in this map area":""}`:"";
+  $("count").innerHTML=r.length?`<b>${n}</b> listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth&&!EXACT?" in this map area":""}`:"";
   const sl=r.slice((page-1)*PER,page*PER);
   $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
   let h="";
