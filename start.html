@@ -38,13 +38,13 @@
   @media (max-width:560px){.hero{padding-top:30px}.bar button span{display:none}.bar button{padding:0 16px}.lead{font-size:14px}}
 
   /* preview: text left, animated town right */
-  .hero{text-align:left;padding:52px 0 0 56px;background:#1B2C4A;height:420px;min-height:0}
-  .hero .copy{position:relative;z-index:2;max-width:620px}
-  h1{margin:0;max-width:600px}.lead{margin:10px 0 24px}
+  .hero{text-align:left;padding:52px 0 0 48px;background:#1B2C4A;height:420px;min-height:0}
+  .hero .copy{position:relative;z-index:2;max-width:min(760px,calc(58% - 20px))}
+  h1{margin:0;max-width:none}.lead{margin:10px 0 24px}
   form{margin:0}
   .links{position:relative;bottom:auto;left:auto;right:auto;justify-content:flex-start;padding:0;margin-top:80px;gap:14px}
   .links a{min-width:0;flex:1 1 0;font-size:15px}
-  .scene{position:absolute;right:40px;top:50%;transform:translateY(-50%);height:88%;max-height:380px;width:44%;z-index:0}
+  .scene{position:absolute;right:24px;top:0;height:100%;width:44%;z-index:0}
   .stars circle{animation:tw 3.2s ease-in-out infinite alternate}
   @keyframes tw{from{opacity:.15}to{opacity:.7}}
   .pin{animation:bob 2.6s ease-in-out infinite alternate}
@@ -62,12 +62,12 @@
   @keyframes pulse{from{opacity:.55;transform:scale(.85)}to{opacity:1;transform:scale(1.1)}}
   @keyframes reveal{0%,3%{stroke-dashoffset:182;opacity:1}66%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.reveal{animation:reveal 14s linear infinite}@keyframes wk1{0%{transform:translate(46.8px,-83.0px);opacity:0}3%{opacity:1}33%{transform:translate(-48.5px,-28.0px)}66%,92%{transform:translate(0,0);opacity:1}100%{transform:translate(0,0);opacity:0}}@keyframes wk2{0%{transform:translate(45.0px,-82.0px);opacity:0}3%{opacity:1}33%{transform:translate(-48.5px,-28.0px)}66%,92%{transform:translate(0,0);opacity:1}100%{transform:translate(0,0);opacity:0}}@keyframes leg1{0.00%{transform:rotate(-18deg)}3.30%{transform:rotate(18deg)}6.60%{transform:rotate(-18deg)}9.90%{transform:rotate(18deg)}13.20%{transform:rotate(-18deg)}16.50%{transform:rotate(18deg)}19.80%{transform:rotate(-18deg)}23.10%{transform:rotate(18deg)}26.40%{transform:rotate(-18deg)}29.70%{transform:rotate(18deg)}33.00%{transform:rotate(-18deg)}36.30%{transform:rotate(18deg)}39.60%{transform:rotate(-18deg)}42.90%{transform:rotate(18deg)}46.20%{transform:rotate(-18deg)}49.50%{transform:rotate(18deg)}52.80%{transform:rotate(-18deg)}56.10%{transform:rotate(18deg)}59.40%{transform:rotate(-18deg)}62.70%{transform:rotate(18deg)}66.00%{transform:rotate(-18deg)}67%,100%{transform:rotate(0)}}@keyframes leg2{0.00%{transform:rotate(18deg)}3.30%{transform:rotate(-18deg)}6.60%{transform:rotate(18deg)}9.90%{transform:rotate(-18deg)}13.20%{transform:rotate(18deg)}16.50%{transform:rotate(-18deg)}19.80%{transform:rotate(18deg)}23.10%{transform:rotate(-18deg)}26.40%{transform:rotate(18deg)}29.70%{transform:rotate(-18deg)}33.00%{transform:rotate(18deg)}36.30%{transform:rotate(-18deg)}39.60%{transform:rotate(18deg)}42.90%{transform:rotate(-18deg)}46.20%{transform:rotate(18deg)}49.50%{transform:rotate(-18deg)}52.80%{transform:rotate(18deg)}56.10%{transform:rotate(-18deg)}59.40%{transform:rotate(18deg)}62.70%{transform:rotate(-18deg)}66.00%{transform:rotate(18deg)}67%,100%{transform:rotate(0)}}.walker .lg{transform-box:fill-box;transform-origin:50% 0}.walker .l1{animation:leg1 14s linear infinite}.walker .l2{animation:leg2 14s linear infinite}
   @media (prefers-reduced-motion:reduce){.scene *{animation:none!important}.reveal{stroke-dashoffset:0!important}}
-  @media (max-width:900px){.scene{width:100%;opacity:.22;right:-30%}.hero{padding:30px 20px 0}.links a{flex:1 1 100%}}
+  @media (max-width:900px){.hero .copy{max-width:none}.links{margin-top:24px!important}.scene{width:100%;opacity:.22;right:-30%}.hero{padding:30px 20px 0}.links a{flex:1 1 100%}}
 </style>
 </head>
 <body>
 <div class="hero">
-  <svg class="scene" viewBox="600 -95 560 575" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <svg class="scene" viewBox="600 -92 560 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <g class="stars" fill="#fff"><circle cx="640" cy="-20" r="1.6"/><circle cx="1100" cy="-40" r="1.4" style="animation-delay:1s"/><circle cx="1140" cy="40" r="1.8" style="animation-delay:2s"/><circle cx="660" cy="60" r="1.3" style="animation-delay:.5s"/><circle cx="1010" cy="0" r="1.5" style="animation-delay:1.5s"/></g>
   <g class="cloud"><ellipse cx="640" cy="10" rx="40" ry="10" fill="#2C4470"/><ellipse cx="664" cy="3" rx="24" ry="10" fill="#2C4470"/></g>
   <g class="cloud c2"><ellipse cx="620" cy="70" rx="32" ry="9" fill="#26406A"/><ellipse cx="640" cy="64" rx="19" ry="9" fill="#26406A"/></g>
