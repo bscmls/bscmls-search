@@ -204,6 +204,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 .ohrow:last-child{border:0}
 .ohrow b{color:var(--navy)}
 .badge small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:1px}
+.lnote{font-size:12.5px;color:var(--muted);margin:1px 0 3px}
 .box.oh{border-top:4px solid var(--gold)}
 .court{font-size:14.5px;line-height:1.5}
 .vtb{display:block;text-align:center;font-weight:600;color:var(--navy);text-decoration:none;border-color:var(--navy)}.vtb:hover{background:var(--soft)}
@@ -351,7 +352,12 @@ let UPD="",listY=0,needFit=false,fromSearch=false,lastView="";
 
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money=n=>"$"+Math.round(n).toLocaleString("en-US");
-const short=n=>n>=1e6?"$"+(n/1e6).toFixed(2).replace(/\.?0+$/,"")+"M":"$"+Math.round(n/1000)+"K";
+const isLease=x=>x.t==="CommercialLease";
+const cents=n=>"$"+(+n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const priceOf=x=>(isLease(x)&&x.p%1)?cents(x.p):money(x.p);
+const pinOf=x=>short(x.p);
+const leaseNote=x=>isLease(x)?`<div class="lnote">Lease rate – contact agent for terms</div>`:"";
+const short=n=>n<1e3?"$"+Math.round(n):n>=1e6?"$"+(n/1e6).toFixed(2).replace(/\.?0+$/,"")+"M":"$"+Math.round(n/1000)+"K";
 const words=s=>String(s).split(",").map(w=>w.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/([A-Z])([A-Z][a-z])/g,"$1 $2")).join(", ");
 const d=s=>new Date(s.length<=16?s+":00":s);
 const dayKey=s=>s.slice(0,10);
@@ -557,7 +563,7 @@ function card(x){
     <div class="ph">${img(photo(x.k,1),x.a||"Listing photo")}
       ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}${more>0?`<small>+${more} more date${more>1?"s":""}</small>`:""}</div>`:""}
       ${x.dom<=7?`<div class="tag">New</div>`:(x.ms&&x.ms!=="Active")?`<div class="tag">${esc(statusName(x.ms))}</div>`:""}</div>
-    <div class="body"><div class="price">${money(x.p)}</div><div class="ptype">${esc(typeLine(x))}</div>
+    <div class="body"><div class="price">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype">${esc(typeLine(x))}</div>
       <div class="addr">${addrOf(x)}</div><div class="city">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="facts">${factsHtml(x)}</div>
       <div class="mls">MLS #${esc(x.mls)}<br>${SRC}</div>
@@ -598,7 +604,7 @@ function hl(k,on){
   if(HOV){map.removeLayer(HOV);HOV=null}
   const x=on&&ALL.find(y=>y.k===k);
   if(!x||!hasPin(x))return;
-  HOV=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin hov">${short(x.p)}</span>`,iconSize:null}),zIndexOffset:10000,interactive:false}).addTo(map);
+  HOV=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin hov">${pinOf(x)}</span>`,iconSize:null}),zIndexOffset:10000,interactive:false}).addTo(map);
 }
 /* map pins: numbered circles when 100+ homes are in view, individual price pins when fewer */
 const PIN_LIMIT=100;
@@ -623,8 +629,8 @@ function initMap(){
 function buildMarkers(r){
   layer.clearLayers();markers={};
   const ms=r.filter(hasPin).map(x=>{     // no map pin when the seller withheld the address
-    const m=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin${x.oh.length?" oh":""}">${short(x.p)}</span>`,iconSize:null})})
-     .bindPopup(`<div class="pop"><div class="p">${money(x.p)}</div><div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`);
+    const m=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin${x.oh.length?" oh":""}">${pinOf(x)}</span>`,iconSize:null})})
+     .bindPopup(`<div class="pop"><div class="p">${priceOf(x)}</div>${leaseNote(x)}<div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`);
     markers[x.k]=m;return m;
   });
   MS=ms;
@@ -660,7 +666,7 @@ async function showDetail(k){
         :`<div class="gside">${[2,3].map(i=>`<div ${i<=gal.n?`data-p="${i}"`:""}>${i<=gal.n?img(photo(k,i),""):""}</div>`).join("")}</div>`}
     </div>
     <div class="dtop"><div>
-      <div class="dprice">${money(x.p)}</div><div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
+      <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
       <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
       <div class="stats">
@@ -694,7 +700,7 @@ async function showDetail(k){
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],14);
     baseLayer().addTo(dmap);
-    L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${short(x.p)}</span>`,iconSize:null})}).addTo(dmap)}
+    L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${pinOf(x)}</span>`,iconSize:null})}).addTo(dmap)}
 }
 /* public remarks start trimmed to about 500 characters, cut at a word break */
 const REM_LIMIT=500;
@@ -714,7 +720,7 @@ function openViewer(i){
       <div class="pvstrip" id="pvStrip">${Array.from({length:gal.n},(_,j)=>`<button type="button" data-i="${j+1}" aria-label="Photo ${j+1}">${PHOTO_BASE?`<img src="${photo(x.k,j+1)}" alt="" loading="lazy" onerror="this.remove()">`:""}</button>`).join("")}</div>
     </div>
     <aside class="pvr">
-      <div class="dprice">${money(x.p)}</div><div class="ptype">${esc(typeLine(x))}</div>
+      <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype">${esc(typeLine(x))}</div>
       <div class="pvfacts">${factsHtml(x)}</div>
       <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
