@@ -200,6 +200,15 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 <script>
 /* Where photos come from. Leave blank to show placeholders (preview). In production this is the photo service URL. */
 const PHOTO_BASE = "https://bscmls-photos.little-tree-b2c5.workers.dev";
+/* Street map (roads, highways and towns clearly labeled). Paste the ArcGIS Location Platform API key here.
+   With no key, the page falls back to the basic OpenStreetMap map. */
+const ESRI_KEY = "AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH";
+const ESRI_STYLE = "arcgis/navigation";
+function baseLayer(){
+  if(ESRI_KEY) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/${ESRI_STYLE}/static/tile/{z}/{y}/{x}?token=${ESRI_KEY}&worldview=unitedStatesOfAmerica`,
+    {tileSize:512,zoomOffset:-1,maxZoom:19,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, TomTom, Garmin, USGS, &copy; OpenStreetMap contributors'});
+  return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"});
+}
 const PER = 24;
 const PRICES=[100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1250000,1500000,2000000,3000000,5000000,10000000];
 const TYPE_NAMES={Residential:"Residential",Land:"Land",Farm:"Farm & Ranch",CommercialSale:"Commercial Sale",BusinessOpportunity:"Business Opportunity",ResidentialIncome:"Multi-Family",ResidentialLease:"Residential Lease",CommercialLease:"Commercial Lease"};
@@ -316,7 +325,7 @@ function drawList(){
 function hl(k,on){const m=markers[k];const el=m&&m._icon&&m._icon.querySelector(".pin");if(el)el.classList.toggle("hl",on)}
 function initMap(){
   map=L.map("map",{scrollWheelZoom:true,zoomControl:true}).setView([45.9,-111.6],8);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+  baseLayer().addTo(map);
   layer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):L.layerGroup();
   layer.addTo(map);
   map.on("moveend",()=>{page=1;drawList()});
@@ -384,7 +393,7 @@ async function showDetail(k){
   drawGal();
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],14);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"}).addTo(dmap);
+    baseLayer().addTo(dmap);
     L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${short(x.p)}</span>`,iconSize:null})}).addTo(dmap)}
 }
 function drawGal(){
