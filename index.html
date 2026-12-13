@@ -129,12 +129,35 @@ body.app .foot{display:none}
 .gal{display:grid;grid-template-columns:2fr 1fr;gap:8px;border-radius:12px;overflow:hidden}
 .gmain{position:relative;aspect-ratio:3/2;background:#DCE3EC}
 .gmain img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gal{position:relative}
 .gside{display:grid;grid-template-rows:1fr 1fr;gap:8px}
+.gside.g4{grid-template-columns:1fr 1fr}
 .gside>div{position:relative;background:#DCE3EC}
 .gside img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gal [data-p]{cursor:zoom-in}.gal [data-p]:hover img{filter:brightness(.92)}
+.seeall{position:absolute;right:14px;bottom:14px;display:flex;align-items:center;gap:8px;border:0;border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:14.5px;padding:10px 16px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.seeall svg{width:16px;height:16px;fill:var(--navy)}
+/* full-screen photo viewer */
+#pv{position:fixed;inset:0;z-index:3000;background:#0f1726;display:grid;grid-template-columns:1fr 360px;color:#fff}
+#pv .pvl{display:flex;flex-direction:column;min-width:0;min-height:0}
+#pv .pvtop{display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
+#pv .pvback{border:0;background:none;color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:6px 0}
+#pv .pvn{font-size:13.5px;color:#C9D2E0}
+#pv .pvimg{position:relative;flex:1;min-height:0}
+#pv .pvimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#pv .pvimg .none{color:#C9D2E0}
+#pv .arrow{width:46px;height:46px;font-size:26px}
+#pv .pvstrip{display:flex;gap:6px;overflow-x:auto;padding:10px 18px 14px;scrollbar-width:thin}
+#pv .pvstrip button{position:relative;flex:none;width:96px;height:64px;border:2px solid transparent;border-radius:6px;padding:0;background:#24324a;cursor:pointer;overflow:hidden}
+#pv .pvstrip button.on{border-color:var(--gold)}
+#pv .pvstrip img{width:100%;height:100%;object-fit:cover;display:block}
+#pv .pvr{background:#fff;color:var(--text);padding:26px 24px;overflow:auto}
+#pv .pvr .dprice{font-size:28px}
+#pv .pvr .pvfacts{font-size:15px;margin:6px 0 4px}#pv .pvr .pvfacts span+span:before{content:"·";margin:0 7px;color:var(--muted)}
+#pv .pvr hr{border:0;border-top:1px solid #EEF0F3;margin:16px 0}
+@media (max-width:900px){#pv{grid-template-columns:1fr}#pv .pvr{display:none}}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--navy);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .arrow.l{left:12px}.arrow.r{right:12px}
-.gcount{position:absolute;right:12px;bottom:12px;background:rgba(27,44,74,.85);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 11px}
 .dtop{display:grid;grid-template-columns:1fr 340px;gap:28px;margin-top:22px;align-items:start}
 .dprice{font-size:32px;font-weight:700;color:var(--navy)}
 .daddr{font-size:18px;margin-top:2px}.dcity{color:var(--muted);font-size:14.5px}
@@ -170,7 +193,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 #dmap{height:300px;border-radius:12px;border:1px solid var(--line)}
 #vDetail{max-width:1240px;margin:0 auto;padding:20px 16px 8px}
 @media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}}
-@media (max-width:600px){.gal{grid-template-columns:1fr}.gside{display:none}.kv{grid-template-columns:1fr}.dprice{font-size:26px}}
+@media (max-width:600px){.gal{grid-template-columns:1fr}.gside{display:none}.seeall{right:10px;bottom:10px;padding:8px 12px;font-size:13.5px}.kv{grid-template-columns:1fr}.dprice{font-size:26px}}
 </style>
 </head>
 <body class="app">
@@ -296,7 +319,7 @@ const STATUS_NAMES={Active:"Active",Contingent:"Pending",ActiveUnderContract:"Pe
 const STATUS_ORDER=["Active","Pending"];
 const statusName=v=>STATUS_NAMES[v]||words(v);
 const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSale","CommercialLease"];
-let ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
+let CURX=null,CURDET=null,ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
 let UPD="",listY=0,needFit=false,fromSearch=false,lastView="";
 
@@ -540,7 +563,7 @@ async function showDetail(k){
   const x=ALL.find(y=>y.k===k);
   if(!x){$("vDetail").innerHTML=`<button class="back" onclick="location.hash=''">‹ Back to search</button><div class="empty">This listing is no longer available.</div>`;return}
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-store"})).json()}catch(e){}
-  gal={i:1,n:Math.max(1,x.pc||1),k};
+  gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;
   const f=det.f||{},sub=SUB_NAMES[x.st]||words(x.st||"");
   const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Days on market",x.dom],
     ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
@@ -550,8 +573,10 @@ async function showDetail(k){
   $("vDetail").innerHTML=`
     <button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
     <div class="gal">
-      <div class="gmain" id="gmain"></div>
-      <div class="gside"><div>${img(photo(k,2),"")}</div><div>${img(photo(k,3),"")}</div></div>
+      <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}</div>
+      ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
+        :`<div class="gside">${[2,3].map(i=>`<div ${i<=gal.n?`data-p="${i}"`:""}>${i<=gal.n?img(photo(k,i),""):""}</div>`).join("")}</div>`}
+      ${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>See all ${gal.n} photos</button>`:""}
     </div>
     <div class="dtop"><div>
       <div class="dprice">${money(x.p)}</div><div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
@@ -578,7 +603,7 @@ async function showDetail(k){
         <small>Contact the listing brokerage for more information or to schedule a showing.</small></div></div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
-  drawGal();
+  document.querySelector("#vDetail .gal").addEventListener("click",e=>{const el=e.target.closest("[data-p]");if(el)openViewer(+el.dataset.p)});
   if($("remBtn")){
     let open=false;
     const flip=()=>{open=!open;$("remTxt").innerHTML=remHtml(det.r,open);$("remBtn").textContent=open?"Show less ▴":"Show more ▾";$("remBtn").setAttribute("aria-expanded",open)};
@@ -597,11 +622,39 @@ function remHtml(t,open){
   if(t.length<=REM_LIMIT)return esc(t);
   return open?esc(t)+' <a href="#" class="seemore">See less</a>':esc(shortRemarks(t))+' <a href="#" class="seemore">See more</a>';
 }
-function drawGal(){
-  $("gmain").innerHTML=img(photo(gal.k,gal.i),"Photo "+gal.i)+(gal.n>1?`<button class="arrow l" onclick="step(-1)" aria-label="Previous photo">‹</button><button class="arrow r" onclick="step(1)" aria-label="Next photo">›</button>`:"")+`<div class="gcount">${gal.i} / ${gal.n}</div>`;
+/* ---------- full-screen photo viewer ---------- */
+function openViewer(i){
+  const x=CURX;if(!x)return;gal.i=i||1;
+  let pv=$("pv");if(pv)pv.remove();
+  pv=document.createElement("div");pv.id="pv";pv.setAttribute("role","dialog");pv.setAttribute("aria-label","Listing photos");
+  pv.innerHTML=`<div class="pvl">
+      <div class="pvtop"><button class="pvback" type="button" id="pvClose">‹ Back to listing</button><span class="pvn" id="pvN"></span></div>
+      <div class="pvimg" id="pvImg"></div>
+      <div class="pvstrip" id="pvStrip">${Array.from({length:gal.n},(_,j)=>`<button type="button" data-i="${j+1}" aria-label="Photo ${j+1}">${PHOTO_BASE?`<img src="${photo(x.k,j+1)}" alt="" loading="lazy" onerror="this.remove()">`:""}</button>`).join("")}</div>
+    </div>
+    <aside class="pvr">
+      <div class="dprice">${money(x.p)}</div><div class="ptype">${esc(typeLine(x))}</div>
+      <div class="pvfacts">${factsHtml(x)}</div>
+      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
+      <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
+      ${x.oh.length?`<hr><div class="ohrow"><b>Open house</b><span>${dayLabel(dayKey(x.oh[0].start))} · ${range(x.oh[0])}</span></div>`:""}
+      <hr><div class="court"><div class="agent">${avatar(x,"s")}<b>${esc(x.ag||"")}</b></div><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
+      ${CURDET&&CURDET.vt&&site(CURDET.vt)?`<hr><a class="box vtb" href="${esc(CURDET.vt)}" target="_blank" rel="noopener nofollow">▶ Take the virtual tour</a>`:""}
+    </aside>`;
+  document.body.appendChild(pv);document.body.style.overflow="hidden";
+  $("pvClose").onclick=closeViewer;
+  $("pvStrip").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){gal.i=+b.dataset.i;drawViewer()}});
+  drawViewer();$("pvClose").focus();
 }
-function step(n){gal.i=(gal.i-1+n+gal.n)%gal.n+1;drawGal()}
-document.addEventListener("keydown",e=>{if(!$("vDetail").classList.contains("hidden")){if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)}});
+function drawViewer(){
+  $("pvImg").innerHTML=img(photo(gal.k,gal.i),"Photo "+gal.i)+(gal.n>1?`<button class="arrow l" onclick="step(-1)" aria-label="Previous photo">‹</button><button class="arrow r" onclick="step(1)" aria-label="Next photo">›</button>`:"");
+  $("pvN").textContent=`${gal.i} of ${gal.n}`;
+  $("pvStrip").querySelectorAll("button").forEach(b=>{const on=+b.dataset.i===gal.i;b.classList.toggle("on",on);if(on)b.scrollIntoView({block:"nearest",inline:"nearest"})});
+}
+function closeViewer(){const pv=$("pv");if(pv)pv.remove();document.body.style.overflow=""}
+function step(n){gal.i=(gal.i-1+n+gal.n)%gal.n+1;drawViewer()}
+document.addEventListener("keydown",e=>{if(!$("pv"))return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1);if(e.key==="Escape")closeViewer()});
+window.addEventListener("hashchange",closeViewer);
 
 /* ---------- routing ---------- */
 let scrollY0=0;
