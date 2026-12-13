@@ -49,7 +49,12 @@ body.app .foot{display:none}
 .sgi b{display:block;font-weight:600;font-size:14px}.sgi small{display:block;font-size:12px;color:var(--muted)}
 .sgic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}.sgic svg{width:15px;height:15px;fill:var(--navy)}
 .fbar select{flex:0 1 auto}
-.ohgrp{display:flex;align-items:center;gap:12px;margin-left:auto}
+.fbar2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 16px;padding:8px 16px;border-bottom:1px solid #DCE3EC;background:#fff}
+.fbar2 .count{font-size:15px;text-align:center}
+.fbar2 select{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
+.ohgrp{display:flex;align-items:center;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
 .ptwrap{position:relative;flex:0 1 auto}
 .selbtn{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F2E4D' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;font:inherit;font-size:14px;color:var(--text);padding:0 32px 0 10px;cursor:pointer;white-space:nowrap;min-width:190px;text-align:left}
 .selbtn.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
@@ -83,6 +88,7 @@ body.app .foot{display:none}
 .count{font-size:14px;color:var(--muted)}
 .lopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
 .lopts .sp{flex:1}
+.lopts{display:none}
 .sortsel{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13.5px;padding:0 8px}
 .seg.mtog{display:none}
 .seg{display:inline-flex;border:1.5px solid var(--navy);border-radius:8px;overflow:hidden}
@@ -97,7 +103,7 @@ body.app .foot{display:none}
   body.app{height:auto;overflow:visible;display:block}body.app .foot{display:block}
   .panes{display:block}.list{overflow:visible;padding:14px 14px 6px}
   #map{height:70vh;border:0;display:none}.panes.showmap #map{display:block}.panes.showmap .list .grid,.panes.showmap .list .pager{display:none}
-  .seg.mtog{display:inline-flex}.lopts .chk{display:none}
+  .seg.mtog{display:inline-flex}.lopts{display:flex}.fbar2 .bnd{display:none}.fbar2{grid-template-columns:1fr;justify-items:stretch}.fbar2 .count{text-align:left}.ohgrp{justify-content:flex-start}
   .fbar .kw{flex-basis:100%}.ptwrap{flex:1 1 30%}.selbtn{width:100%;min-width:0}.ptpanel{width:min(300px,90vw)}.fbar select{flex:1 1 30%}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -197,6 +203,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 .ohrow{display:flex;justify-content:space-between;font-size:14.5px;padding:7px 0;border-bottom:1px solid #EEF0F3}
 .ohrow:last-child{border:0}
 .ohrow b{color:var(--navy)}
+.badge small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:1px}
 .box.oh{border-top:4px solid var(--gold)}
 .court{font-size:14.5px;line-height:1.5}
 .vtb{display:block;text-align:center;font-weight:600;color:var(--navy);text-decoration:none;border-color:var(--navy)}.vtb:hover{background:var(--soft)}
@@ -241,8 +248,15 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <select id="fBaths" aria-label="Baths"></select>
     <button class="mbtn" id="bMore" type="button" aria-expanded="false" aria-controls="more">More filters</button>
     <button class="lnk" id="reset" type="button">Reset</button>
+  </div>
+  <div class="fbar2">
+    <label class="chk bnd"><input type="checkbox" id="fBounds" checked> Search as I move the map</label>
+    <div class="count" id="count"></div>
     <div class="ohgrp"><label class="chk"><input type="checkbox" id="fOh"> Open houses only</label>
-    <select class="hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select></div>
+      <select class="hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select>
+      <select class="sortsel" id="fSort" aria-label="Sort">
+        <option value="new">Newest listings</option><option value="plo">Price: low to high</option><option value="phi">Price: high to low</option><option value="oh">Open house: soonest</option>
+      </select></div>
   </div>
   <div class="panes" id="panes">
     <div id="more" class="hidden" role="dialog" aria-label="More filters">
@@ -286,13 +300,8 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     </div>
     <div id="map"></div>
     <div class="list" id="list">
-      <div class="lhead"><h1 id="title">Property Search</h1><div class="count" id="count"></div></div>
+      <h1 id="title" class="vh">Property Search</h1>
       <div class="lopts">
-        <label class="chk"><input type="checkbox" id="fBounds" checked> Search as I move the map</label>
-        <span class="sp"></span>
-        <select class="sortsel" id="fSort" aria-label="Sort">
-          <option value="new">Newest listings</option><option value="plo">Price: low to high</option><option value="phi">Price: high to low</option><option value="oh">Open house: soonest</option>
-        </select>
         <div class="seg mtog"><button id="bList" class="on" type="button">List</button><button id="bMap" type="button">Map</button></div>
       </div>
       <div class="grid" id="grid"></div>
@@ -537,14 +546,16 @@ function filtered(){
     &&(!kw||[x.a,x.c,x.z,x.mls,x.sd].some(v=>v&&String(v).toLowerCase().includes(kw))));
   const nextOh=x=>x.oh.length?d(x.oh[0].start):new Date(8.64e15);
   if(s==="plo")r.sort((a,b)=>a.p-b.p);else if(s==="phi")r.sort((a,b)=>b.p-a.p);
-  else if(s==="oh")r.sort((a,b)=>(nextOh(a)-nextOh(b))||(a.p-b.p));   // soonest open house, then lowest priceelse r.sort((a,b)=>a.dom-b.dom);
+  else if(s==="oh")r.sort((a,b)=>(nextOh(a)-nextOh(b))||(a.p-b.p));   // soonest open house, then lowest price
+  else r.sort((a,b)=>a.dom-b.dom);
   return r;
 }
 function card(x){
-  const o=x.oh[0];
+  const dt=$("fOh").checked&&$("fDate").value, o=(dt&&x.oh.find(q=>dayKey(q.start)===dt))||x.oh[0];
+  const more=new Set(x.oh.map(q=>dayKey(q.start))).size-1;
   return `<a class="card" data-k="${x.k}" href="#/listing/${x.k}">
     <div class="ph">${img(photo(x.k,1),x.a||"Listing photo")}
-      ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}</div>`:""}
+      ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}${more>0?`<small>+${more} more date${more>1?"s":""}</small>`:""}</div>`:""}
       ${x.dom<=7?`<div class="tag">New</div>`:(x.ms&&x.ms!=="Active")?`<div class="tag">${esc(statusName(x.ms))}</div>`:""}</div>
     <div class="body"><div class="price">${money(x.p)}</div><div class="ptype">${esc(typeLine(x))}</div>
       <div class="addr">${addrOf(x)}</div><div class="city">${esc(x.c)}, MT ${esc(x.z||"")}</div>
