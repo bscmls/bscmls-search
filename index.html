@@ -194,8 +194,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <div id="more" class="hidden" role="dialog" aria-label="More filters">
       <div class="mg">
         <fieldset><legend>Listing status</legend>
-          <label class="chk"><input type="checkbox" id="mAct" checked> Active</label>
-          <label class="chk"><input type="checkbox" id="mUc" checked> Under contract</label></fieldset>
+          <div id="mStatus"></div></fieldset>
         <fieldset><legend>Listing type</legend>
           <label class="chk"><input type="checkbox" id="mNew"> New construction</label>
           <label class="chk"><input type="checkbox" id="mRed"> Price reduced</label>
@@ -277,6 +276,11 @@ function applyDefaults(){
   if(P.get("oh")!=="1")for(const[id,v]of Object.entries(DEFAULTS)){const e=$(id);if([...e.options].some(o=>o.value===v))e.value=v}
   fillCities();
 }
+/* Listing status names as they appear in the feed (MlsStatus) → what visitors see */
+// Active-Property Sale Contingency arrives as "Active"; Contingent Backups OK and Under Contract are shown as Pending
+const STATUS_NAMES={Active:"Active",Contingent:"Pending",ActiveUnderContract:"Pending",Pending:"Pending"};
+const STATUS_ORDER=["Active","Pending"];
+const statusName=v=>STATUS_NAMES[v]||words(v);
 const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSale","CommercialLease"];
 let ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
@@ -317,6 +321,8 @@ function factsHtml(x){
 function setup(){
   opt($("fCounty"),[...new Set(ALL.map(x=>x.co).filter(Boolean))].sort().map(c=>[c,c+" County"]));
   fillCities();
+  const sts=[...new Set(ALL.map(x=>statusName(x.ms||"Active")))].sort((a,b)=>((STATUS_ORDER.indexOf(a)+1)||99)-((STATUS_ORDER.indexOf(b)+1)||99));
+  $("mStatus").innerHTML=sts.map(v=>`<label class="chk"><input type="checkbox" data-st="${esc(v)}" checked> ${esc(v)}</label>`).join("");
   const SF=[500,750,1000,1250,1500,1750,2000,2500,3000,3500,4000,5000,7500],AC=[0.1,0.25,0.5,1,2,5,10,20,40,80,160,320,640];
   opt($("mSfMin"),[["","No min"],...SF.map(v=>[v,v.toLocaleString("en-US")])]);opt($("mSfMax"),[["","No max"],...SF.map(v=>[v,v.toLocaleString("en-US")])]);
   opt($("mAcMin"),[["","No min"],...AC.map(v=>[v,v])]);opt($("mAcMax"),[["","No max"],...AC.map(v=>[v,v])]);
@@ -345,7 +351,12 @@ function setup(){
   $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
   initMap();
 }
-let REM=null,remLoading=false;
+let REM=null,remLoading=false,CITY_CTR={};
+function cityCenters(){
+  const acc={};
+  ALL.filter(hasPin).forEach(x=>{const k=x.c+"|"+x.co,a=acc[k]||(acc[k]=[0,0,0]);a[0]+=x.la;a[1]+=x.lo;a[2]++});
+  for(const k in acc)CITY_CTR[k]=[acc[k][0]/acc[k][2],acc[k][1]/acc[k][2]];
+}
 function loadRemarks(){
   if(REM||remLoading||!$("mKw").value.trim())return;
   remLoading=true;
@@ -363,23 +374,22 @@ function toggleMore(show){
   m.classList.toggle("hidden",!on);$("bMore").setAttribute("aria-expanded",on);
 }
 function clearMore(){
-  $("more").querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=(c.id==="mAct"||c.id==="mUc"));
+  $("more").querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=!!c.dataset.st);
   $("more").querySelectorAll("select").forEach(e=>e.value="");
   $("more").querySelectorAll("input[type=text],input[type=number]").forEach(e=>e.value="");
 }
 function moreState(){
   const v=id=>$(id).value,n=id=>v(id)===""?null:+v(id);
-  const M={act:$("mAct").checked,uc:$("mUc").checked,nc:$("mNew").checked,rd:$("mRed").checked,vt:$("mVt").checked,
+  const M={stOff:[...$("more").querySelectorAll("input[data-st]:not(:checked)")].map(c=>c.dataset.st),nc:$("mNew").checked,rd:$("mRed").checked,vt:$("mVt").checked,
     days:n("mDays"),pc:n("mPc"),sr:v("mSr"),sfMin:n("mSfMin"),sfMax:n("mSfMax"),acMin:n("mAcMin"),acMax:n("mAcMax"),
     ybMin:n("mYbMin"),ybMax:n("mYbMax"),hoa:n("mHoa"),gs:n("mGs"),lv:n("mLv"),bs:$("mBs").checked,
     fl:[...$("more").querySelectorAll("input[data-fl]:checked")].map(c=>c.dataset.fl),
     kw:v("mKw").toLowerCase().split(",").map(w=>w.trim()).filter(Boolean)};
-  M.count=[!M.act||!M.uc,M.nc,M.rd,M.vt,M.days,M.pc,M.sr,M.sfMin||M.sfMax,M.acMin||M.acMax,M.ybMin||M.ybMax,M.hoa!==null,M.gs,M.lv,M.bs,M.kw.length].filter(Boolean).length+M.fl.length;
+  M.count=[M.stOff.length,M.nc,M.rd,M.vt,M.days,M.pc,M.sr,M.sfMin||M.sfMax,M.acMin||M.acMax,M.ybMin||M.ybMax,M.hoa!==null,M.gs,M.lv,M.bs,M.kw.length].filter(Boolean).length+M.fl.length;
   return M;
 }
 function moreOk(x,M,today){
-  if(!M.act&&x.s!=="ActiveUnderContract")return false;
-  if(!M.uc&&x.s==="ActiveUnderContract")return false;
+  if(M.stOff.length&&M.stOff.includes(statusName(x.ms||"Active")))return false;
   if(M.nc&&!x.nc)return false;if(M.rd&&!x.rd)return false;if(M.vt&&!x.vt)return false;
   if(M.days&&x.dom>M.days)return false;
   if(M.pc&&!(x.pcd&&(today-new Date(x.pcd+"T12:00:00"))/864e5<=M.pc))return false;
@@ -414,7 +424,7 @@ function card(x){
   return `<a class="card" data-k="${x.k}" href="#/listing/${x.k}">
     <div class="ph">${img(photo(x.k,1),x.a||"Listing photo")}
       ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}</div>`:""}
-      ${x.dom<=7?`<div class="tag">New</div>`:x.s==="ActiveUnderContract"?`<div class="tag">Under contract</div>`:""}</div>
+      ${x.dom<=7?`<div class="tag">New</div>`:(x.ms&&x.ms!=="Active")?`<div class="tag">${esc(statusName(x.ms))}</div>`:""}</div>
     <div class="body"><div class="price">${money(x.p)}</div><div class="ptype">${esc(typeLine(x))}</div>
       <div class="addr">${addrOf(x)}</div><div class="city">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="facts">${factsHtml(x)}</div>
@@ -431,7 +441,8 @@ function draw(refit,home){
 function inView(){
   if(!$("fBounds").checked||!map||!map._loaded||!$("map").offsetWidth)return CUR;
   const b=map.getBounds();
-  return CUR.filter(x=>hasPin(x)&&b.contains([x.la,x.lo]));
+  // listings with no pin (address withheld by seller, or no location) are placed by their city's center
+  return CUR.filter(x=>{if(hasPin(x))return b.contains([x.la,x.lo]);const c=CITY_CTR[x.c+"|"+x.co];return !!c&&b.contains(c)});
 }
 function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
@@ -482,7 +493,7 @@ async function showDetail(k){
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-store"})).json()}catch(e){}
   gal={i:1,n:Math.max(1,x.pc||1),k};
   const f=det.f||{},sub=SUB_NAMES[x.st]||words(x.st||"");
-  const facts=[["MLS #",x.mls],["Status",x.s==="ActiveUnderContract"?"Under contract":"Active"],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Days on market",x.dom],
+  const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Days on market",x.dom],
     ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
     ["HOA dues",det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter"):""],
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
@@ -544,7 +555,7 @@ fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   ALL=j.items.map(x=>({...x,oh:(x.oh||[]).filter(o=>d(o.end)>now).sort((a,b)=>d(a.start)-d(b.start))}));
   if(j.updated)UPD="Last updated "+new Date(j.updated).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+".";
   document.querySelectorAll(".upd").forEach(e=>e.textContent=UPD);
-  setup();route();draw(true,true);
+  cityCenters();setup();route();draw(true,true);
 }).catch(()=>{$("grid").innerHTML=`<div class="empty">Listings couldn't be loaded. Please try again later.</div>`});
 </script>
 </body>
