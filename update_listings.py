@@ -7,7 +7,7 @@ Writes:
 Photos are not stored here; the photo service (Cloudflare Worker) serves them.
 
 IDX display rules applied here:
-  * BSCMLS listings only (OriginatingSystemSubName SWMT_BSC), Active or Active Under Contract
+  * BSCMLS listings only (OriginatingSystemSubName SWMT_BSC): Active, contingent and under-contract statuses
   * No sold, expired, withdrawn or cancelled listings
   * IDX Include: a listing is included only when InternetEntireListingDisplayYN is explicitly Yes
   * IDX Display Address: the address (and the map pin) is included only when InternetAddressDisplayYN
@@ -25,7 +25,7 @@ TZ = ZoneInfo("America/Denver")
 OUT = "data"
 
 SUMMARY = ("ListingKey,ListingId,UnparsedAddress,City,PostalCode,ListPrice,BedroomsTotal,BathroomsTotalInteger,"
-           "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,DaysOnMarket,Latitude,Longitude,"
+           "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,MlsStatus,DaysOnMarket,Latitude,Longitude,"
            "ListAgentFullName,ListAgentKey,ListOfficeKey,ListOfficeName,ListOfficePhone,PhotosCount,SubdivisionName,InternetEntireListingDisplayYN,"
            "InternetAddressDisplayYN")
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
@@ -153,7 +153,7 @@ def main():
     tok = token()
     now = dt.datetime.now(TZ)
     props = fetch_all(tok, "Property", {
-        "$filter": "(StandardStatus eq 'Active' or StandardStatus eq 'ActiveUnderContract')"
+        "$filter": "(StandardStatus eq 'Active' or StandardStatus eq 'ActiveUnderContract' or StandardStatus eq 'Pending')"
                    " and OriginatingSystemSubName eq 'SWMT_BSC' and InternetEntireListingDisplayYN eq true",
         "$select": SUMMARY + "," + DETAIL, "$orderby": "ListingKey", "$top": 1000})
     oh = open_houses(tok, now)
@@ -177,7 +177,7 @@ def main():
             "p": p["ListPrice"], "bd": p.get("BedroomsTotal"), "ba": p.get("BathroomsTotalInteger"),
             "sf": p.get("LivingArea"), "ac": p.get("LotSizeAcres"),
             "t": p.get("PropertyType") or "", "st": p.get("PropertySubType") or "",
-            "s": p.get("StandardStatus"), "dom": p.get("DaysOnMarket") or 0,
+            "s": p.get("StandardStatus"), "ms": p.get("MlsStatus") or p.get("StandardStatus"),"dom": p.get("DaysOnMarket") or 0,
             "la": la if show_addr else None, "lo": lo if show_addr else None,
             "ag": p.get("ListAgentFullName") or "", "of": p.get("ListOfficeName") or "",
             "ak": p.get("ListAgentKey") or "", "ap": 1 if p.get("ListAgentKey") in photos else 0,
