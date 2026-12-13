@@ -37,6 +37,22 @@ button,input,select{font:inherit}
 .foot img{width:140px;display:block}
 .foot a{color:#fff}
 @media (max-width:1060px){.band span+span{display:none}.top .in{height:auto;grid-template-columns:1fr;justify-items:center;padding:12px 16px;gap:6px}.logo{grid-row:1}.logo img{width:150px}.nav,.nav.right{justify-content:center;flex-wrap:wrap;margin-left:0}.nav a{font-size:13.5px;padding:6px 8px}.nav a.ext{margin-left:0}}
+/* phone menu: hamburger on the right, links drop down */
+.burger{display:none;width:44px;height:44px;border:0;background:none;cursor:pointer;padding:10px;flex-direction:column;justify-content:space-between;justify-self:end}
+.burger span{display:block;height:3px;border-radius:2px;background:#fff;transition:transform .25s,opacity .2s}
+.burger[aria-expanded=true] span:nth-child(1){transform:translateY(10.5px) rotate(45deg)}
+.burger[aria-expanded=true] span:nth-child(2){opacity:0}
+.burger[aria-expanded=true] span:nth-child(3){transform:translateY(-10.5px) rotate(-45deg)}
+.top{position:relative}
+.mnav{display:none}
+@media (max-width:900px){
+  .top .in{grid-template-columns:1fr auto;justify-items:start;height:64px;padding:0 10px 0 16px;gap:8px}
+  .top .nav{display:none}.logo img{width:132px}.burger{display:flex}
+  .mnav{display:block;position:absolute;z-index:3000;left:0;right:0;top:100%;background:#fff;box-shadow:0 14px 28px rgba(27,44,74,.25);max-height:0;overflow:hidden;transition:max-height .3s ease}
+  .mnav.open{max-height:420px}
+  .mnav a{display:block;padding:16px 20px;border-bottom:1px solid #E3E8EF;color:var(--navy);font-weight:500;font-size:16px;text-decoration:none}
+  .mnav a:last-child{border-bottom:0}.mnav a.on{color:var(--gold);font-weight:600}
+}
 /* search: full-width split view (map left, listings right) */
 body.app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
 body.app .foot{display:none}
@@ -71,7 +87,16 @@ body.app .foot{display:none}
 .chk{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chk input{width:18px;height:18px;accent-color:var(--navy)}
 .lnk{border:0;background:none;color:var(--navy);font-weight:600;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:0 4px}
-.panes{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;position:relative}
+.panes{flex:1;min-height:0;position:relative;overflow:hidden}
+/* list is the default; the map slides in from the left and the list shifts over */
+#map{position:absolute!important;left:0;top:0;bottom:0;width:50%;transform:translateX(-100%);visibility:hidden;transition:transform .4s ease,visibility 0s .4s}
+body.mapon #map{transform:none;visibility:visible;transition:transform .4s ease,visibility 0s}
+.list{position:absolute;top:0;bottom:0;right:0;left:0;transition:left .4s ease}
+body.mapon .list{left:50%}
+.vtog{justify-self:start;display:flex;align-items:center;gap:14px}
+.vtog .seg button{height:38px;padding:0 20px;font-size:14px}
+.fbar2 .bnd{display:none}body.mapon .fbar2 .bnd{display:flex}
+@media (prefers-reduced-motion:reduce){#map,.list{transition:none!important}}
 .mbtn{height:40px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;font-weight:600;font-size:14px;padding:0 14px;cursor:pointer;white-space:nowrap}
 .mbtn.on{background:var(--navy);color:#fff}
 #more{position:absolute;z-index:1200;top:0;left:0;right:0;max-height:78%;overflow:auto;background:#fff;border-bottom:1px solid #DCE3EC;box-shadow:0 10px 24px rgba(27,44,74,.18);padding:18px 22px 0}
@@ -84,36 +109,37 @@ body.app .foot{display:none}
 #more .mfoot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 14px;margin-top:16px;border-top:1px solid #EEF0F3}
 #more .done{height:40px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:0 22px;cursor:pointer}
 #more .hint{font-size:12px;color:var(--muted);margin-top:5px}
-#map{height:100%;min-height:0;border-right:1px solid #DCE3EC;position:relative}
+#map{min-height:0;border-right:1px solid #DCE3EC}
 .locov{position:absolute;inset:0;z-index:1100;background:#EEF2F7;display:flex;align-items:center;justify-content:center}
 .locov span{font-size:15px;font-weight:600;color:#1b2c4a;padding:12px 18px;background:#fff;border-radius:10px;box-shadow:0 3px 12px rgba(27,44,74,.18)}
 .list{overflow-y:auto;min-height:0;padding:16px 18px 10px;overscroll-behavior:contain}
 .lhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
 .lhead h1{margin:0;font-size:24px;color:var(--navy)}
 .count{font-size:14px;color:var(--muted)}
-.lopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
-.lopts .sp{flex:1}
-.lopts{display:none}
 .sortsel{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13.5px;padding:0 8px}
-.seg.mtog{display:none}
 .seg{display:inline-flex;border:1.5px solid var(--navy);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:#fff;color:var(--navy);font-weight:600;font-size:13.5px;padding:0 14px;height:34px;cursor:pointer}
 .seg button.on{background:var(--navy);color:#fff}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1300px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1060px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.mapon .grid{grid-template-columns:1fr}}
 .card.hl{box-shadow:0 0 0 2px var(--gold)}
 .pin.hov{background:#fff;color:var(--navy);border:2px solid var(--navy);font-size:14.5px;padding:5px 10px;border-radius:8px;box-shadow:0 3px 10px rgba(27,44,74,.45)}
 .clu{background:none;border:0}
 .clu span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--navy);color:#fff;font:600 13px Lexend,sans-serif;box-shadow:0 0 0 5px rgba(27,44,74,.25),0 2px 6px rgba(0,0,0,.3)}
 @media (max-width:900px){
   body.app{height:auto;overflow:visible;display:block}body.app .foot{display:block}
-  .panes{display:block}.list{overflow:visible;padding:14px 14px 6px}
-  #map{height:70vh;border:0;display:none}.panes.showmap #map{display:block}.panes.showmap .list .grid,.panes.showmap .list .pager{display:none}
-  .seg.mtog{display:inline-flex}.lopts{display:flex}.fbar2 .bnd{display:none}.fbar2{grid-template-columns:1fr;justify-items:stretch}.fbar2 .count{justify-self:start}.ohgrp{justify-content:flex-start}
+  .panes{overflow:visible}.list{position:static;overflow:visible;padding:14px 14px 6px}body.mapon .list{left:auto}
+  /* phones/tablets: the map slides down from the top, list below it */
+  #map{position:relative!important;width:100%;height:0;transform:none;border:0;transition:height .4s ease,visibility 0s .4s}
+  body.mapon #map{height:60vh;transition:height .4s ease,visibility 0s}
+  body.mapon .fbar2 .bnd{display:none}.fbar2{grid-template-columns:1fr;justify-items:stretch}.fbar2 .count{justify-self:start}.ohgrp{justify-content:flex-start}
   .fbar .kw{flex-basis:100%}.ptwrap{flex:1 1 30%}.selbtn{width:100%;min-width:0}.ptpanel{width:min(300px,90vw)}.fbar select{flex:1 1 30%}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid,body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:900px){#more{position:fixed;top:0;bottom:0;max-height:none}#more .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:600px){.grid{grid-template-columns:1fr}#more .mg{grid-template-columns:1fr}}
+@media (max-width:600px){.grid,body.mapon .grid{grid-template-columns:1fr}#more .mg{grid-template-columns:1fr}}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
 .card:hover{box-shadow:0 10px 28px rgba(27,44,74,.32),0 2px 6px rgba(27,44,74,.18);transform:translateY(-3px)}
 .ph{position:relative;aspect-ratio:16/10;background:#DCE3EC;overflow:hidden}
@@ -250,7 +276,16 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <a href="./open-houses/" id="nOh">Open Houses</a>
     <a class="ext" href="https://bscmls.com/">BSCMLS.com</a>
   </nav>
-</div></header>
+  <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
+</div>
+<nav class="mnav" id="mnav" aria-label="Menu">
+  <a href="./">Property Search</a>
+  <a href="./open-houses/">Open Houses</a>
+  <a href="https://bscmls.com/members?sort_by=first_name&amp;sort_order=asc">Find an Agent</a>
+  <a href="https://bscmls.com/how-the-mls-works">How the MLS Works</a>
+  <a href="https://bscmls.com/market-analytics">Market Analytics</a>
+  <a href="https://bscmls.com/">BSCMLS.com</a>
+</nav></header>
 <div class="band"><div class="in"><span><b>Public Property Search</b> · the official listing search of Big Sky Country MLS</span><span>Listings from BSCMLS brokerages across southwest Montana</span></div></div>
 <!-- SEARCH VIEW -->
 <div id="vSearch">
@@ -267,7 +302,8 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <button class="lnk" id="reset" type="button">Reset</button>
   </div>
   <div class="fbar2">
-    <label class="chk bnd"><input type="checkbox" id="fBounds" checked> Search as I move the map</label>
+    <div class="vtog"><div class="seg" role="group" aria-label="View"><button id="bList" class="on" type="button" aria-pressed="true">List</button><button id="bMap" type="button" aria-pressed="false">Map</button></div>
+      <label class="chk bnd"><input type="checkbox" id="fBounds" checked> Search as I move the map</label></div>
     <div class="count" id="count"></div>
     <div class="ohgrp"><label class="chk"><input type="checkbox" id="fOh"> Open houses only</label>
       <select class="hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select>
@@ -318,9 +354,6 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <div id="map"></div>
     <div class="list" id="list">
       <h1 id="title" class="vh">Property Search</h1>
-      <div class="lopts">
-        <div class="seg mtog"><button id="bList" class="on" type="button">List</button><button id="bMap" type="button">Map</button></div>
-      </div>
       <div class="grid" id="grid"></div>
       <div class="pager" id="pager"></div>
       <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Listings are courtesy of the listing agent and brokerage shown and may not include every property listed with Big Sky Country MLS. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd"></span></div>
@@ -337,7 +370,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 const PHOTO_BASE = "https://bscmls-photos.little-tree-b2c5.workers.dev";
 // Contact-the-agent form. Leave TS_SITEKEY blank to hide the form until the email service is set up.
 const INQ_URL = "https://bscmls-inquiry.little-tree-b2c5.workers.dev/inquiry";
-const TS_SITEKEY = "";
+const TS_SITEKEY = "0x4AAAAAAGtSa7c_GeHd-OZ0";
 /* Street map (roads, highways and towns clearly labeled). Paste the ArcGIS Location Platform API key here.
    With no key, the page falls back to the basic OpenStreetMap map. */
 const ESRI_KEY = "AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH";
@@ -387,7 +420,7 @@ function tm(s){const t=d(s);let h=t.getHours(),m=t.getMinutes(),ap=h>=12?"pm":"a
 function range(o){let a=tm(o.start),b=tm(o.end);if(a.slice(-2)===b.slice(-2))a=a.slice(0,-2);return a+"–"+b}
 const photo=(k,n)=>PHOTO_BASE?`${PHOTO_BASE}/${k}/${n}`:"";
 const HOME=[45.62,-111.12];  // default view: Gallatin County, centered near Bozeman
-function goHome(){map.invalidateSize();map.setView(HOME,$("map").offsetWidth<700?8:9,{animate:false})}
+function goHome(){map.invalidateSize();map.setView(HOME,(window.innerWidth<=900||$("map").offsetWidth<700)?8:9,{animate:false})}
 const hasPin=x=>x.a&&x.la>=44.3&&x.la<=49.1&&x.lo>=-116.1&&x.lo<=-104;  // inside Montana; bad pins are skipped
 const isLand=x=>/Land|Farm/.test(x.t)&&!x.sf;
 const courtesy=x=>[x.ag,x.of].filter(Boolean).map(esc).join(", ");
@@ -476,7 +509,7 @@ function setup(){
   opt($("fBaths"),[["","Any baths"],...[1,2,3,4].map(n=>[n,n+"+ baths"])]);
   opt($("fDate"),[...new Set(ALL.flatMap(x=>x.oh.map(o=>dayKey(o.start))))].sort().map(k=>[k,dayLabel(k)]));
   if(P.get("oh")==="1"){$("fOh").checked=true;$("fSort").value="oh";$("title").textContent="Open Houses";document.title="Open Houses | Big Sky Country MLS"}
-  $(P.get("oh")==="1"?"nOh":"nSearch").classList.add("on");$("yr").textContent=new Date().getFullYear();
+  $(P.get("oh")==="1"?"nOh":"nSearch").classList.add("on");$("mnav").children[P.get("oh")==="1"?1:0].classList.add("on");$("yr").textContent=new Date().getFullYear();
   applyDefaults();
   // filters passed in from the start page (start.html) or a shared link
   if(P.get("county")){$("fCounty").value=P.get("county");fillCities()}
@@ -496,7 +529,9 @@ function setup(){
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
   let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
   $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();PTSEL={};buildPT();applyDefaults();page=1;draw(true,true)};
-  $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
+  $("burger").onclick=()=>{const o=$("mnav").classList.toggle("open");$("burger").setAttribute("aria-expanded",o)};
+  document.addEventListener("click",e=>{if($("mnav").classList.contains("open")&&!e.target.closest(".top")){$("mnav").classList.remove("open");$("burger").setAttribute("aria-expanded","false")}});
+  $("bList").onclick=()=>mapView(false);$("bMap").onclick=()=>mapView(true);
   initMap();
 }
 /* what to do when a search-box suggestion is chosen on this page */
@@ -517,7 +552,7 @@ function nearMe(){
   if(!navigator.geolocation){return}
   navigator.geolocation.getCurrentPosition(p=>{
     $("fBounds").checked=true;
-    if(window.innerWidth<=900)mobileView(true);
+    mapView(true);
     map.setView([p.coords.latitude,p.coords.longitude],12);
   },()=>{},{timeout:10000,maximumAge:600000});
 }
@@ -639,12 +674,12 @@ function card(x){
 /* filters changed: rebuild map pins (refit=true) and the list */
 function draw(refit,home){
   CUR=filtered();
-  if(home){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit="home";else goHome();drawList();return}
-  if(refit!==false){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit=true;else fitTo(CUR)}
+  if(home){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!MAPON)needFit="home";else goHome();drawList();return}
+  if(refit!==false){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!MAPON)needFit=true;else fitTo(CUR)}
   drawList();
 }
 function inView(){
-  if(EXACT||!$("fBounds").checked||!map||!map._loaded||!$("map").offsetWidth)return CUR;
+  if(EXACT||!MAPON||!$("fBounds").checked||!map||!map._loaded)return CUR;
   const b=map.getBounds();
   // listings with no pin (address withheld by seller, or no location) are placed by their city's center
   return CUR.filter(x=>{if(hasPin(x))return b.contains([x.la,x.lo]);const c=ctr(x);return !!c&&b.contains(c)});
@@ -653,7 +688,7 @@ function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   const n=r.length.toLocaleString("en-US");
   $("mCount").textContent=`${CUR.length.toLocaleString("en-US")} matching listing${CUR.length===1?"":"s"}`;
-  $("count").innerHTML=r.length?`<b>${n}</b> listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth&&!EXACT?" in this map area":""}`:"";
+  $("count").innerHTML=r.length?`<b>${n}</b> listing${r.length>1?"s":""}${MAPON&&$("fBounds").checked&&!EXACT?" in this map area":""}`:"";
   const sl=r.slice((page-1)*PER,page*PER);
   $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
   let h="";
@@ -708,9 +743,15 @@ function fitTo(r){
   const pts=r.map(x=>hasPin(x)?[x.la,x.lo]:ctr(x)).filter(Boolean);
   if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
 }
-function mobileView(showMap){
-  $("panes").classList.toggle("showmap",showMap);$("bMap").classList.toggle("on",showMap);$("bList").classList.toggle("on",!showMap);
-  if(showMap)setTimeout(()=>{map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}},50);
+let MAPON=false;
+function mapView(on){   // List (default) or Map + list
+  MAPON=on;document.body.classList.toggle("mapon",on);
+  $("bMap").classList.toggle("on",on);$("bList").classList.toggle("on",!on);
+  $("bMap").setAttribute("aria-pressed",on);$("bList").setAttribute("aria-pressed",!on);
+  page=1;
+  if(on){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}
+    setTimeout(()=>{map.invalidateSize();drawList()},420)}
+  else drawList();
 }
 
 /* ---------- detail ---------- */
@@ -834,7 +875,7 @@ fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
     const ov=document.createElement("div");ov.className="locov";ov.innerHTML="<span>Finding homes near you…</span>";$("map").appendChild(ov);
     NEARGEO.then(p=>setTimeout(()=>{   // after the first render's home view has run
       needFit=false;
-      if(p){$("fBounds").checked=true;if(window.innerWidth<=900)mobileView(true);map.setView([p.coords.latitude,p.coords.longitude],12,{animate:false})}
+      if(p){$("fBounds").checked=true;mapView(true);map.setView([p.coords.latitude,p.coords.longitude],12,{animate:false})}
       setTimeout(()=>ov.remove(),150);
     },120));
   }
