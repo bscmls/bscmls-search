@@ -37,6 +37,14 @@ button,input,select{font:inherit}
 .foot img{width:140px;display:block}
 .foot a{color:#fff}
 @media (max-width:1060px){.band span+span{display:none}.top .in{height:auto;grid-template-columns:1fr;justify-items:center;padding:12px 16px;gap:6px}.logo{grid-row:1}.logo img{width:150px}.nav,.nav.right{justify-content:center;flex-wrap:wrap;margin-left:0}.nav a{font-size:13.5px;padding:6px 8px}.nav a.ext{margin-left:0}}
+
+/* criteria area: one size smaller */
+.fbar input[type=text],.fbar select,.selbtn{font-size:13px}
+.fbar2 .count{font-size:14px}.fbar2 select,.sortsel{font-size:13px}
+.fbar2 .chk{font-size:13px}.vtog .seg button{font-size:13px}
+.mbtn{font-size:13px}.lnk{font-size:12.5px}
+.ohgrp{gap:10px}
+@media (min-width:901px){.fbar2{grid-template-columns:auto 1fr auto}.ohgrp{flex-wrap:nowrap}}
 /* phone menu: hamburger on the right, links drop down */
 .burger{display:none;width:44px;height:44px;border:0;background:none;cursor:pointer;padding:10px;flex-direction:column;justify-content:space-between;justify-self:end}
 .burger span{display:block;height:3px;border-radius:2px;background:#fff;transition:transform .25s,opacity .2s}
@@ -297,8 +305,6 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <select id="fMax" aria-label="Max price"></select>
     <select id="fBeds" aria-label="Beds"></select>
     <select id="fBaths" aria-label="Baths"></select>
-    <button class="mbtn" id="bMore" type="button" aria-expanded="false" aria-controls="more">More filters</button>
-    <button class="lnk" id="reset" type="button">Reset</button>
   </div>
   <div class="fbar2">
     <div class="vtog"><div class="seg" role="group" aria-label="View"><button id="bList" class="on" type="button" aria-pressed="true">List</button><button id="bMap" type="button" aria-pressed="false">Map</button></div>
@@ -308,7 +314,9 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
       <select class="hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select>
       <select class="sortsel" id="fSort" aria-label="Sort">
         <option value="new">Newest listings</option><option value="plo">Price: low to high</option><option value="phi">Price: high to low</option><option value="oh">Open house: soonest</option>
-      </select></div>
+      </select>
+      <button class="mbtn" id="bMore" type="button" aria-expanded="false" aria-controls="more">More filters</button>
+      <button class="lnk" id="reset" type="button">Reset</button></div>
   </div>
   <div class="panes" id="panes">
     <div id="more" class="hidden" role="dialog" aria-label="More filters">
