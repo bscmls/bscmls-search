@@ -89,7 +89,7 @@ body.app .foot{display:none}
 .seg button.on{background:var(--navy);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card.hl{box-shadow:0 0 0 2px var(--gold)}
-.pin.hl{background:var(--gold);color:var(--navy);z-index:1000;position:relative}
+.pin.hov{background:#fff;color:var(--navy);border:2px solid var(--navy);font-size:14.5px;padding:5px 10px;border-radius:8px;box-shadow:0 3px 10px rgba(27,44,74,.45)}
 .clu{background:none;border:0}
 .clu span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--navy);color:#fff;font:600 13px Lexend,sans-serif;box-shadow:0 0 0 5px rgba(27,44,74,.25),0 2px 6px rgba(0,0,0,.3)}
 @media (max-width:900px){
@@ -532,7 +532,7 @@ function filtered(){
     &&(!kw||[x.a,x.c,x.z,x.mls,x.sd].some(v=>v&&String(v).toLowerCase().includes(kw))));
   const nextOh=x=>x.oh.length?d(x.oh[0].start):new Date(8.64e15);
   if(s==="plo")r.sort((a,b)=>a.p-b.p);else if(s==="phi")r.sort((a,b)=>b.p-a.p);
-  else if(s==="oh")r.sort((a,b)=>nextOh(a)-nextOh(b));else r.sort((a,b)=>a.dom-b.dom);
+  else if(s==="oh")r.sort((a,b)=>(nextOh(a)-nextOh(b))||(a.p-b.p));   // soonest open house, then lowest priceelse r.sort((a,b)=>a.dom-b.dom);
   return r;
 }
 function card(x){
@@ -576,13 +576,33 @@ function drawList(){
   $("pager").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{page=+b.dataset.p;drawList();$("list").scrollTo({top:0,behavior:"smooth"});if(window.innerWidth<=900)$("list").scrollIntoView({behavior:"smooth"})});
   $("grid").querySelectorAll(".card").forEach(c=>{const k=c.dataset.k;c.onmouseenter=()=>hl(k,true);c.onmouseleave=()=>hl(k,false)});
 }
-function hl(k,on){const m=markers[k];const el=m&&m._icon&&m._icon.querySelector(".pin");if(el)el.classList.toggle("hl",on)}
+/* hovering a listing card shows a larger white price pin on the map at that home */
+let HOV=null;
+function hl(k,on){
+  if(HOV){map.removeLayer(HOV);HOV=null}
+  const x=on&&ALL.find(y=>y.k===k);
+  if(!x||!hasPin(x))return;
+  HOV=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin hov">${short(x.p)}</span>`,iconSize:null}),zIndexOffset:10000,interactive:false}).addTo(map);
+}
+/* map pins: numbered circles when 100+ homes are in view, individual price pins when fewer */
+const PIN_LIMIT=100;
+let MS=[],clusterLayer=null,plainLayer=null;
+function pinMode(){
+  if(!map||!clusterLayer)return;
+  const b=map.getBounds(),n=MS.reduce((c,m)=>c+(b.contains(m.getLatLng())?1:0),0);
+  const want=n<PIN_LIMIT?plainLayer:clusterLayer;
+  if(layer===want)return;
+  layer.clearLayers();map.removeLayer(layer);
+  layer=want;layer.addTo(map);
+  if(layer.addLayers)layer.addLayers(MS);else MS.forEach(m=>layer.addLayer(m));
+}
 function initMap(){
   map=L.map("map",{scrollWheelZoom:true,zoomControl:true}).setView([45.9,-111.6],8);
   baseLayer().addTo(map);
-  layer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):L.layerGroup();
-  layer.addTo(map);
-  map.on("moveend",()=>{page=1;drawList()});
+  plainLayer=L.layerGroup();
+  clusterLayer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):plainLayer;
+  layer=clusterLayer;layer.addTo(map);
+  map.on("moveend",()=>{pinMode();page=1;drawList()});
 }
 function buildMarkers(r){
   layer.clearLayers();markers={};
@@ -591,7 +611,9 @@ function buildMarkers(r){
      .bindPopup(`<div class="pop"><div class="p">${money(x.p)}</div><div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`);
     markers[x.k]=m;return m;
   });
+  MS=ms;
   if(layer.addLayers)layer.addLayers(ms);else ms.forEach(m=>layer.addLayer(m));
+  pinMode();
 }
 function fitTo(r){
   const pts=r.map(x=>hasPin(x)?[x.la,x.lo]:ctr(x)).filter(Boolean);
