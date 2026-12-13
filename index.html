@@ -20,7 +20,7 @@ button,input,select{font:inherit}
 
 /* site header (matches bscmls.com) */
 .top{background:var(--navy);color:#fff}
-.top .in{max-width:1240px;margin:0 auto;padding:0 16px;height:84px;display:flex;align-items:center;gap:24px}
+.top .in{padding:0 28px;height:84px;display:flex;align-items:center;gap:24px}
 .logo{display:block;flex:none}.logo img{display:block;width:177px;height:auto}
 .nav{display:flex;align-items:center;gap:4px;margin-left:auto}
 .nav a{color:#fff;text-decoration:none;font-weight:500;font-size:15px;padding:8px 12px;border-radius:6px;white-space:nowrap}
@@ -28,10 +28,10 @@ button,input,select{font:inherit}
 .nav a.on{color:var(--gold)}
 .nav a.ext{border:1.5px solid rgba(255,255,255,.55);margin-left:8px}
 .band{background:#E8ECF4;border-bottom:1px solid #D5DCE8}
-.band .in{max-width:1240px;margin:0 auto;padding:10px 16px;font-size:13.5px;color:var(--navy);display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+.band .in{padding:10px 28px;font-size:13.5px;color:var(--navy);display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
 .band b{font-weight:600}
 .foot{background:var(--navy);color:#C9D2E0;margin-top:34px}
-.foot .in{max-width:1240px;margin:0 auto;padding:26px 16px;display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justify-content:space-between;font-size:13px}
+.foot .in{padding:26px 28px;display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justify-content:space-between;font-size:13px}
 .foot img{width:140px;display:block}
 .foot a{color:#fff}
 @media (max-width:760px){.band span+span{display:none}.top .in{height:auto;flex-wrap:wrap;padding:12px 16px;gap:8px}.logo img{width:150px}.nav{margin-left:0;width:100%;justify-content:space-between}.nav a{font-size:14px;padding:8px 8px}.nav a.ext{margin-left:0}}
@@ -221,6 +221,8 @@ const dayLabel=k=>new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"s
 function tm(s){const t=d(s);let h=t.getHours(),m=t.getMinutes(),ap=h>=12?"pm":"am";h=h%12||12;return h+(m?":"+String(m).padStart(2,"0"):"")+ap}
 function range(o){let a=tm(o.start),b=tm(o.end);if(a.slice(-2)===b.slice(-2))a=a.slice(0,-2);return a+"–"+b}
 const photo=(k,n)=>PHOTO_BASE?`${PHOTO_BASE}/${k}/${n}`:"";
+const GALLATIN=[[45.09,-112.22],[46.13,-109.98]];
+const hasPin=x=>x.a&&x.la>=44.3&&x.la<=49.1&&x.lo>=-116.1&&x.lo<=-104;  // inside Montana; bad pins are skipped
 const isLand=x=>/Land|Farm/.test(x.t)&&!x.sf;
 const courtesy=x=>[x.ag,x.of].filter(Boolean).map(esc).join(", ");
 const tel=p=>p?`<a href="tel:${esc(p.replace(/\D/g,""))}">${esc(p)}</a>`:"";
@@ -256,7 +258,7 @@ function setup(){
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
   let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
-  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";page=1;draw(true)};
+  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";page=1;draw(true,true)};
   $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
   initMap();
 }
@@ -285,15 +287,16 @@ function card(x){
       <div class="office">${avatar(x,"s")}<span>Listing courtesy of ${courtesy(x)}</span></div></div></a>`;
 }
 /* filters changed: rebuild map pins (refit=true) and the list */
-function draw(refit){
+function draw(refit,home){
   CUR=filtered();
+  if(home){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit="home";else map.fitBounds(GALLATIN);drawList();return}
   if(refit!==false){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit=true;else fitTo(CUR)}
   drawList();
 }
 function inView(){
   if(!$("fBounds").checked||!map||!map._loaded||!$("map").offsetWidth)return CUR;
   const b=map.getBounds();
-  return CUR.filter(x=>x.la&&x.lo&&x.a&&b.contains([x.la,x.lo]));
+  return CUR.filter(x=>hasPin(x)&&b.contains([x.la,x.lo]));
 }
 function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
@@ -320,7 +323,7 @@ function initMap(){
 }
 function buildMarkers(r){
   layer.clearLayers();markers={};
-  const ms=r.filter(x=>x.la&&x.lo&&x.a).map(x=>{     // no map pin when the seller withheld the address
+  const ms=r.filter(hasPin).map(x=>{     // no map pin when the seller withheld the address
     const m=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin${x.oh.length?" oh":""}">${short(x.p)}</span>`,iconSize:null})})
      .bindPopup(`<div class="pop"><div class="p">${money(x.p)}</div><div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`);
     markers[x.k]=m;return m;
@@ -328,12 +331,12 @@ function buildMarkers(r){
   if(layer.addLayers)layer.addLayers(ms);else ms.forEach(m=>layer.addLayer(m));
 }
 function fitTo(r){
-  const pts=r.filter(x=>x.la&&x.lo&&x.a).map(x=>[x.la,x.lo]);
+  const pts=r.filter(hasPin).map(x=>[x.la,x.lo]);
   if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
 }
 function mobileView(showMap){
   $("panes").classList.toggle("showmap",showMap);$("bMap").classList.toggle("on",showMap);$("bList").classList.toggle("on",!showMap);
-  if(showMap)setTimeout(()=>{map.invalidateSize();fitTo(CUR)},50);
+  if(showMap)setTimeout(()=>{map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?map.fitBounds(GALLATIN):fitTo(CUR)}},50);
 }
 
 /* ---------- detail ---------- */
@@ -395,7 +398,7 @@ let scrollY0=0;
 function route(){
   const m=location.hash.match(/^#\/listing\/(\w+)/);
   if(m){fromSearch=lastView==="search";lastView="detail";scrollY0=window.scrollY;listY=$("list").scrollTop;document.body.classList.remove("app");$("vSearch").classList.add("hidden");$("vDetail").classList.remove("hidden");showDetail(m[1]);window.scrollTo(0,0)}
-  else{lastView="search";$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");document.body.classList.add("app");if(map){map.invalidateSize();if(needFit){needFit=false;fitTo(CUR)}}window.scrollTo(0,scrollY0);$("list").scrollTop=listY}
+  else{lastView="search";$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");document.body.classList.add("app");if(map){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?map.fitBounds(GALLATIN):fitTo(CUR)}}window.scrollTo(0,scrollY0);$("list").scrollTop=listY}
 }
 window.addEventListener("hashchange",route);
 
@@ -404,7 +407,7 @@ fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   ALL=j.items.map(x=>({...x,oh:(x.oh||[]).filter(o=>d(o.end)>now).sort((a,b)=>d(a.start)-d(b.start))}));
   if(j.updated)UPD="Last updated "+new Date(j.updated).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+".";
   document.querySelectorAll(".upd").forEach(e=>e.textContent=UPD);
-  setup();route();draw(true);
+  setup();route();draw(true,true);
 }).catch(()=>{$("grid").innerHTML=`<div class="empty">Listings couldn't be loaded. Please try again later.</div>`});
 </script>
 </body>

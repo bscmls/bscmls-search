@@ -131,6 +131,9 @@ def main():
             continue                                  # double-check IDX Include on every row
         k = p["ListingKey"]
         show_addr = p.get("InternetAddressDisplayYN") is True
+        la, lo = p.get("Latitude"), p.get("Longitude")
+        if not (la and lo and 44.3 <= la <= 49.1 and -116.1 <= lo <= -104):
+            la = lo = None                            # missing or mis-pinned (outside Montana): no map pin
         items.append({
             "k": k, "mls": p.get("ListingId"),
             "a": p.get("UnparsedAddress") if show_addr else None,
@@ -139,7 +142,7 @@ def main():
             "sf": p.get("LivingArea"), "ac": p.get("LotSizeAcres"),
             "t": p.get("PropertyType") or "", "st": p.get("PropertySubType") or "",
             "s": p.get("StandardStatus"), "dom": p.get("DaysOnMarket") or 0,
-            "la": p.get("Latitude") if show_addr else None, "lo": p.get("Longitude") if show_addr else None,
+            "la": la if show_addr else None, "lo": lo if show_addr else None,
             "ag": p.get("ListAgentFullName") or "", "of": p.get("ListOfficeName") or "",
             "ak": p.get("ListAgentKey") or "", "ap": 1 if p.get("ListAgentKey") in photos else 0,
             "op": phone(p.get("ListOfficePhone")), "ou": sites.get(p.get("ListOfficeKey"), ""),
