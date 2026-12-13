@@ -129,6 +129,10 @@ body.app .foot{display:none}
 .pager button:disabled{opacity:.4;cursor:default}
 .pin{background:var(--navy);color:#fff;font:600 12px Lexend,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-100%);display:inline-block}
 .pin.oh{background:#A8781E}
+.pin{transition:transform .12s ease;transform-origin:50% 100%}
+.leaflet-marker-icon:hover{z-index:9000!important}
+.leaflet-marker-icon:hover .pin:not(.hov){transform:translate(-50%,-100%) scale(1.25);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){.pin{transition:none}}
 .leaflet-div-icon{background:none;border:0}
 .pop{font-family:Lexend,sans-serif;width:210px}
 .pop .p{font-weight:700;font-size:16px;color:var(--navy)}
