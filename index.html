@@ -89,9 +89,9 @@ body.app .foot{display:none}
 .lnk{border:0;background:none;color:var(--navy);font-weight:600;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:0 4px}
 .panes{flex:1;min-height:0;position:relative;overflow:hidden}
 /* list is the default; the map slides in from the left and the list shifts over */
-#map{position:absolute!important;left:0;top:0;bottom:0;width:50%;transform:translateX(-100%);visibility:hidden;transition:transform .4s ease,visibility 0s .4s}
-body.mapon #map{transform:none;visibility:visible;transition:transform .4s ease,visibility 0s}
-.list{position:absolute;top:0;bottom:0;right:0;left:0;transition:left .4s ease}
+#map{position:absolute!important;left:0;top:0;bottom:0;width:50%;transform:translateX(-100%);visibility:hidden;transition:transform .42s cubic-bezier(.4,0,.2,1),visibility 0s .42s}
+body.mapon #map{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.4,0,.2,1),visibility 0s}
+.list{position:absolute;top:0;bottom:0;right:0;left:0}
 body.mapon .list{left:50%}
 .vtog{justify-self:start;display:flex;align-items:center;gap:14px}
 .vtog .seg button{height:38px;padding:0 20px;font-size:14px}
@@ -749,9 +749,25 @@ function mapView(on){   // List (default) or Map + list
   $("bMap").classList.toggle("on",on);$("bList").classList.toggle("on",!on);
   $("bMap").setAttribute("aria-pressed",on);$("bList").setAttribute("aria-pressed",!on);
   page=1;
-  if(on){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}
-    setTimeout(()=>{map.invalidateSize();drawList()},420)}
-  else drawList();
+  const phone=window.innerWidth<=900;
+  if(phone){   // map slides down from the top; list stays one column underneath
+    if(on){map.invalidateSize();setTimeout(()=>{map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}drawList()},420)}
+    else drawList();
+    return;
+  }
+  // desktop: remember where each visible card is, change the layout, then glide every card to its new spot
+  const L=$("list"),lr=L.getBoundingClientRect(),first={};
+  L.querySelectorAll(".card").forEach(c=>{const b=c.getBoundingClientRect();if(b.bottom>lr.top-200&&b.top<lr.bottom+200)first[c.dataset.k]=b});
+  if(on){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}}
+  drawList();L.scrollTop=0;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const lr2=L.getBoundingClientRect();
+  L.querySelectorAll(".card").forEach(c=>{
+    const b=c.getBoundingClientRect();if(b.top>lr2.bottom+50)return;
+    const a=first[c.dataset.k];
+    if(a)c.animate([{transformOrigin:"0 0",transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:"0 0",transform:"none"}],{duration:420,easing:"cubic-bezier(.4,0,.2,1)"});
+    else c.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:420,easing:"ease-out",delay:120,fill:"backwards"});
+  });
 }
 
 /* ---------- detail ---------- */
