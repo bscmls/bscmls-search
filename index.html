@@ -388,8 +388,9 @@ function opt(sel,items){sel.insertAdjacentHTML("beforeend",items.map(([v,t])=>`<
 function factsHtml(x){
   const f=[];
   if(!isLand(x)){if(x.bd!=null)f.push(`<span><b>${x.bd}</b> bd</span>`);if(x.ba!=null)f.push(`<span><b>${x.ba}</b> ba</span>`);}
-  if(x.sf&&!isLand(x))f.push(`<span><b>${x.sf.toLocaleString("en-US")}</b> sq ft</span>`);
-  else if(x.ac)f.push(`<span><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b> acres</span>`);
+  const ac=+x.ac>=0.01?`<span><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b> ${+x.ac===1?"acre":"acres"}</span>`:"";
+  if(x.sf&&!isLand(x)){f.push(`<span><b>${x.sf.toLocaleString("en-US")}</b> sq ft</span>`);if(ac)f.push(ac)}   // home size, then lot size
+  else if(ac)f.push(ac);
   return f.join("");
 }
 
