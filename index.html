@@ -82,7 +82,9 @@ body.app .foot{display:none}
 #more .mfoot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 14px;margin-top:16px;border-top:1px solid #EEF0F3}
 #more .done{height:40px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:0 22px;cursor:pointer}
 #more .hint{font-size:12px;color:var(--muted);margin-top:5px}
-#map{height:100%;min-height:0;border-right:1px solid #DCE3EC}
+#map{height:100%;min-height:0;border-right:1px solid #DCE3EC;position:relative}
+.locov{position:absolute;inset:0;z-index:1100;background:#EEF2F7;display:flex;align-items:center;justify-content:center}
+.locov span{font-size:15px;font-weight:600;color:#1b2c4a;padding:12px 18px;background:#fff;border-radius:10px;box-shadow:0 3px 12px rgba(27,44,74,.18)}
 .list{overflow-y:auto;min-height:0;padding:16px 18px 10px;overscroll-behavior:contain}
 .lhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
 .lhead h1{margin:0;font-size:24px;color:var(--navy)}
@@ -349,6 +351,8 @@ const statusName=v=>STATUS_NAMES[v]||words(v);
 const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSale","CommercialLease"];
 let CURX=null,CURDET=null,ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
+// "Current location" from the start page: ask for the position right away, before listings load
+const NEARGEO=P.get("near")&&navigator.geolocation?new Promise(r=>navigator.geolocation.getCurrentPosition(r,()=>r(null),{timeout:8000,maximumAge:600000,enableHighAccuracy:false})):null;
 let UPD="",listY=0,needFit=false,fromSearch=false,lastView="";
 
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -367,7 +371,7 @@ function tm(s){const t=d(s);let h=t.getHours(),m=t.getMinutes(),ap=h>=12?"pm":"a
 function range(o){let a=tm(o.start),b=tm(o.end);if(a.slice(-2)===b.slice(-2))a=a.slice(0,-2);return a+"–"+b}
 const photo=(k,n)=>PHOTO_BASE?`${PHOTO_BASE}/${k}/${n}`:"";
 const HOME=[45.62,-111.12];  // default view: Gallatin County, centered near Bozeman
-function goHome(){map.invalidateSize();map.setView(HOME,$("map").offsetWidth<700?8:9)}
+function goHome(){map.invalidateSize();map.setView(HOME,$("map").offsetWidth<700?8:9,{animate:false})}
 const hasPin=x=>x.a&&x.la>=44.3&&x.la<=49.1&&x.lo>=-116.1&&x.lo<=-104;  // inside Montana; bad pins are skipped
 const isLand=x=>/Land|Farm/.test(x.t)&&!x.sf;
 const courtesy=x=>[x.ag,x.of].filter(Boolean).map(esc).join(", ");
@@ -761,7 +765,14 @@ fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   cityCenters();setup();route();
   const asked=["county","city","q","zip","mls"].some(k=>P.get(k));
   draw(true,!asked);
-  if(P.get("near"))nearMe();
+  if(NEARGEO){
+    const ov=document.createElement("div");ov.className="locov";ov.innerHTML="<span>Finding homes near you…</span>";$("map").appendChild(ov);
+    NEARGEO.then(p=>setTimeout(()=>{   // after the first render's home view has run
+      needFit=false;
+      if(p){$("fBounds").checked=true;if(window.innerWidth<=900)mobileView(true);map.setView([p.coords.latitude,p.coords.longitude],12,{animate:false})}
+      setTimeout(()=>ov.remove(),150);
+    },120));
+  }
 }).catch(()=>{$("grid").innerHTML=`<div class="empty">Listings couldn't be loaded. Please try again later.</div>`});
 </script>
 </body>
