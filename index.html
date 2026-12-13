@@ -144,6 +144,8 @@ body.app .foot{display:none}
 .stat span{font-size:12px;color:var(--muted)}
 h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;border-bottom:1px solid #E3E8EF}
 .remarks{font-size:15px;line-height:1.65;white-space:pre-line}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.morebtn{flex:none;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:7px;font:inherit;font-size:13.5px;font-weight:600;padding:6px 14px;cursor:pointer}.morebtn:hover{background:var(--navy);color:#fff}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
 .kv div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #EEF0F3;font-size:14px}
 .kv div span:first-child{color:var(--muted)}
@@ -561,7 +563,7 @@ async function showDetail(k){
         ${x.ac?`<div class="stat"><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b><span>Acres</span></div>`:""}
         <div class="stat"><b>${x.dom}</b><span>Days on market</span></div>
       </div>
-      ${det.r?`<h2 class="sec">About this property</h2><div class="remarks">${esc(det.r)}</div>`:""}
+      ${det.r?`<h2 class="sec sech">About this property${det.r.length>REM_LIMIT?`<button class="morebtn" id="remBtn" type="button" aria-expanded="false" aria-controls="remTxt">Show more ▾</button>`:""}</h2><div class="remarks" id="remTxt">${esc(shortRemarks(det.r))}</div>`:""}
       <h2 class="sec">Property facts</h2><div class="kv">${facts.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>
       ${feat.length?`<h2 class="sec">Features</h2><div class="kv">${feat.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>`:""}
       ${x.a&&x.la?`<h2 class="sec">Location</h2><div id="dmap"></div>`:""}
@@ -576,11 +578,15 @@ async function showDetail(k){
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   drawGal();
+  if($("remBtn")){let open=false;$("remBtn").onclick=()=>{open=!open;$("remTxt").textContent=open?det.r:shortRemarks(det.r);$("remBtn").textContent=open?"Show less ▴":"Show more ▾";$("remBtn").setAttribute("aria-expanded",open)}}
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],14);
     baseLayer().addTo(dmap);
     L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${short(x.p)}</span>`,iconSize:null})}).addTo(dmap)}
 }
+/* public remarks start trimmed to about 500 characters, cut at a word break */
+const REM_LIMIT=500;
+function shortRemarks(t){if(t.length<=REM_LIMIT)return t;const cut=t.slice(0,REM_LIMIT);return cut.slice(0,Math.max(cut.lastIndexOf(" "),REM_LIMIT-60)).replace(/[\s,;:–-]+$/,"")+"…"}
 function drawGal(){
   $("gmain").innerHTML=img(photo(gal.k,gal.i),"Photo "+gal.i)+(gal.n>1?`<button class="arrow l" onclick="step(-1)" aria-label="Previous photo">‹</button><button class="arrow r" onclick="step(1)" aria-label="Next photo">›</button>`:"")+`<div class="gcount">${gal.i} / ${gal.n}</div>`;
 }
