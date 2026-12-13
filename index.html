@@ -49,6 +49,16 @@ body.app .foot{display:none}
 .sgi b{display:block;font-weight:600;font-size:14px}.sgi small{display:block;font-size:12px;color:var(--muted)}
 .sgic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}.sgic svg{width:15px;height:15px;fill:var(--navy)}
 .fbar select{flex:0 1 auto}
+.ptwrap{position:relative;flex:0 1 auto}
+.selbtn{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F2E4D' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;font:inherit;font-size:14px;color:var(--text);padding:0 32px 0 10px;cursor:pointer;white-space:nowrap;min-width:190px;text-align:left}
+.selbtn.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.ptpanel{position:absolute;z-index:1500;top:calc(100% + 4px);left:0;width:300px;max-height:440px;overflow:auto;background:#fff;border:1px solid #DCE3EC;border-radius:10px;box-shadow:0 10px 26px rgba(27,44,74,.2);padding:10px 14px 0}
+.ptpanel .chk{margin:0;padding:6px 0;font-weight:500}.ptpanel .chk small{color:var(--muted);font-weight:400;margin-left:auto}
+.ptpanel .ptt{font-weight:600}
+.ptg{border-bottom:1px solid #EEF0F3;padding:2px 0}.ptg:last-of-type{border-bottom:0}
+.pts{padding:0 0 6px 26px}.pts .chk{font-weight:400;font-size:13.5px;padding:4px 0}
+.ptf{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #EEF0F3;margin-top:4px}
+.ptf .done{height:36px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:inherit;font-weight:600;font-size:13.5px;padding:0 18px;cursor:pointer}
 .chk{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chk input{width:18px;height:18px;accent-color:var(--navy)}
 .lnk{border:0;background:none;color:var(--navy);font-weight:600;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:0 4px}
@@ -87,7 +97,7 @@ body.app .foot{display:none}
   .panes{display:block}.list{overflow:visible;padding:14px 14px 6px}
   #map{height:70vh;border:0;display:none}.panes.showmap #map{display:block}.panes.showmap .list .grid,.panes.showmap .list .pager{display:none}
   .seg.mtog{display:inline-flex}.lopts .chk{display:none}
-  .fbar .kw{flex-basis:100%}.fbar select{flex:1 1 30%}
+  .fbar .kw{flex-basis:100%}.ptwrap{flex:1 1 30%}.selbtn{width:100%;min-width:0}.ptpanel{width:min(300px,90vw)}.fbar select{flex:1 1 30%}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:900px){#more{position:fixed;top:0;bottom:0;max-height:none}#more .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -219,7 +229,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <div class="kw"><input type="text" id="fKw" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"></div>
     <select id="fCounty" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" aria-label="City"><option value="">All cities</option></select>
-    <select id="fType" aria-label="Property type"><option value="">All property types</option></select>
+    <div class="ptwrap"><button type="button" class="selbtn" id="fTypeBtn" aria-haspopup="true" aria-expanded="false">All property types</button><div class="ptpanel" id="ptPanel" hidden></div></div>
     <select id="fMin" aria-label="Min price"></select>
     <select id="fMax" aria-label="Max price"></select>
     <select id="fBeds" aria-label="Beds"></select>
@@ -372,7 +382,7 @@ function setup(){
   let tk;$("mKw").addEventListener("input",()=>{clearTimeout(tk);tk=setTimeout(()=>{loadRemarks();page=1;draw(true)},300)});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("more").classList.contains("hidden"))toggleMore(false)});
   const types=[...new Set(ALL.map(x=>x.t))].sort((a,b)=>((TYPE_ORDER.indexOf(a)+1)||99)-((TYPE_ORDER.indexOf(b)+1)||99)||a.localeCompare(b));
-  opt($("fType"),types.map(t=>[t,TYPE_NAMES[t]||words(t)]));
+  PT_TYPES=types;buildPT();
   opt($("fMin"),[["","Min price"],...PRICES.map(p=>[p,short(p)])]);
   opt($("fMax"),[["","Max price"],...PRICES.map(p=>[p,short(p)])]);
   opt($("fBeds"),[["","Any beds"],...[1,2,3,4,5].map(n=>[n,n+"+ beds"])]);
@@ -389,11 +399,16 @@ function setup(){
   if(P.get("mls"))$("fKw").value=P.get("mls");
   const SIDX=BSCSuggest.indexFrom(ALL);
   BSCSuggest.attach($("fKw"),()=>SIDX,pickSuggestion);
-  const ids=["fCounty","fCity","fType","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
+  $("fTypeBtn").onclick=()=>togglePT();
+  $("ptPanel").addEventListener("change",ptChange);
+  $("ptPanel").addEventListener("click",e=>{if(e.target.id==="ptDone")togglePT(false);if(e.target.id==="ptClear"){PTSEL={};buildPT();page=1;draw(true)}});
+  document.addEventListener("click",e=>{if(!$("ptPanel").hidden&&!e.target.closest(".ptwrap"))togglePT(false)});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ptPanel").hidden)togglePT(false)});
+  const ids=["fCounty","fCity","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
   let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
-  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();applyDefaults();page=1;draw(true,true)};
+  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();PTSEL={};buildPT();applyDefaults();page=1;draw(true,true)};
   $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
   initMap();
 }
@@ -419,6 +434,33 @@ function nearMe(){
     map.setView([p.coords.latitude,p.coords.longitude],12);
   },()=>{},{timeout:10000,maximumAge:600000});
 }
+/* ---------- property type + subtype picker (multi-select) ---------- */
+let PT_TYPES=[],PTSEL={};   // PTSEL: {type: Set of chosen subtypes}; empty = all types
+const subName=st=>st?(SUB_NAMES[st]||words(st)):"Other";
+function ptOk(x){const keys=Object.keys(PTSEL);if(!keys.length)return true;const s=PTSEL[x.t];return !!s&&s.has(x.st||"")}
+function buildPT(){
+  const p=$("ptPanel"),cnt={};
+  ALL.forEach(x=>{const t=cnt[x.t]||(cnt[x.t]={n:0,s:{}});t.n++;t.s[x.st||""]=(t.s[x.st||""]||0)+1});
+  p.innerHTML=PT_TYPES.map(t=>{
+    const on=!!PTSEL[t],subs=Object.entries(cnt[t].s).sort((a,b)=>b[1]-a[1]);
+    return `<div class="ptg"><label class="chk ptt"><input type="checkbox" data-t="${esc(t)}" ${on?"checked":""}> ${esc(TYPE_NAMES[t]||words(t))} <small>${cnt[t].n.toLocaleString("en-US")}</small></label>
+      ${on&&subs.length>1?`<div class="pts">${subs.map(([st,n])=>`<label class="chk"><input type="checkbox" data-t="${esc(t)}" data-st="${esc(st)}" ${PTSEL[t].has(st)?"checked":""}> ${esc(subName(st))} <small>${n.toLocaleString("en-US")}</small></label>`).join("")}</div>`:""}</div>`;
+  }).join("")+`<div class="ptf"><button type="button" class="lnk" id="ptClear">All property types</button><button type="button" class="done" id="ptDone">Done</button></div>`;
+  const keys=Object.keys(PTSEL),btn=$("fTypeBtn");
+  if(!keys.length)btn.textContent="All property types";
+  else if(keys.length===1){const t=keys[0],all=Object.keys(cnt[t]?cnt[t].s:{}).length,n=PTSEL[t].size;btn.textContent=(TYPE_NAMES[t]||words(t))+(n<all?` (${n} of ${all})`:"")}
+  else btn.textContent=`${keys.length} property types`;
+  btn.classList.toggle("on",keys.length>0);
+}
+function ptChange(e){
+  const c=e.target;if(!c.matches("input[type=checkbox]"))return;
+  const t=c.dataset.t,st=c.dataset.st;
+  const allSubs=()=>new Set(ALL.filter(x=>x.t===t).map(x=>x.st||""));
+  if(st===undefined){if(c.checked)PTSEL[t]=allSubs();else delete PTSEL[t]}
+  else{PTSEL[t]=PTSEL[t]||new Set();c.checked?PTSEL[t].add(st):PTSEL[t].delete(st);if(!PTSEL[t].size)delete PTSEL[t]}
+  buildPT();page=1;draw(true);
+}
+function togglePT(show){const p=$("ptPanel"),on=show===undefined?p.hidden:show;p.hidden=!on;$("fTypeBtn").setAttribute("aria-expanded",on)}
 let REM=null,remLoading=false,CITY_CTR={},EXACT=false;
 const ctr=x=>CITY_CTR[x.c+"|"+x.co]||CITY_CTR["|"+x.co];
 function cityCenters(){
@@ -476,7 +518,7 @@ function moreOk(x,M,today){
   return true;
 }
 function filtered(){
-  const kw=$("fKw").value.trim().toLowerCase(),c=$("fCity").value,ty=$("fType").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
+  const kw=$("fKw").value.trim().toLowerCase(),c=$("fCity").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
         bd=+$("fBeds").value||0,ba=+$("fBaths").value||0,oh=$("fOh").checked,dt=$("fDate").value,s=$("fSort").value;
   $("fDate").classList.toggle("hidden",!oh);
   const co=$("fCounty").value,M=moreState(),today=new Date();
@@ -485,7 +527,7 @@ function filtered(){
   const exact=/^\d{5,7}$/.test(kw)&&ALL.filter(x=>x.mls===kw);
   EXACT=!!(exact&&exact.length);
   if(EXACT)return exact;
-  let r=ALL.filter(x=>(!co||x.co===co)&&moreOk(x,M,today)&&(!c||x.c===c)&&(!ty||x.t===ty)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
+  let r=ALL.filter(x=>(!co||x.co===co)&&moreOk(x,M,today)&&(!c||x.c===c)&&ptOk(x)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
     &&(!oh||x.oh.length)&&(!oh||!dt||x.oh.some(o=>dayKey(o.start)===dt))
     &&(!kw||[x.a,x.c,x.z,x.mls,x.sd].some(v=>v&&String(v).toLowerCase().includes(kw))));
   const nextOh=x=>x.oh.length?d(x.oh[0].start):new Date(8.64e15);
