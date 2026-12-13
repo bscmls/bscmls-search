@@ -271,6 +271,12 @@ const TYPE_NAMES={Residential:"Residential",Land:"Land",Farm:"Farm & Ranch",Comm
 const SUB_NAMES={SingleFamilyResidence:"Single Family",Condominium:"Condominium",Townhouse:"Townhouse",ManufacturedHome:"Manufactured Home",UnimprovedLand:"Unimproved Land",BuildingLand:"Building Land",ManufacturedOnLand:"Manufactured On Land"};
 const typeLine=x=>[TYPE_NAMES[x.t]||words(x.t||""),x.st?(SUB_NAMES[x.st]||words(x.st)):""].filter(Boolean).join(" - ");
 const $=id=>document.getElementById(id);
+/* Starting filters for Property Search (Open Houses starts with everything) */
+const DEFAULTS={fCounty:"Gallatin",fType:"Residential"};
+function applyDefaults(){
+  if(P.get("oh")!=="1")for(const[id,v]of Object.entries(DEFAULTS)){const e=$(id);if([...e.options].some(o=>o.value===v))e.value=v}
+  fillCities();
+}
 const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSale","CommercialLease"];
 let ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
@@ -329,12 +335,13 @@ function setup(){
   opt($("fDate"),[...new Set(ALL.flatMap(x=>x.oh.map(o=>dayKey(o.start))))].sort().map(k=>[k,dayLabel(k)]));
   if(P.get("oh")==="1"){$("fOh").checked=true;$("fSort").value="oh";$("title").textContent="Open Houses";document.title="Open Houses | Big Sky Country MLS"}
   $(P.get("oh")==="1"?"nOh":"nSearch").classList.add("on");$("yr").textContent=new Date().getFullYear();
+  applyDefaults();
   if(P.get("city"))$("fCity").value=P.get("city");
   const ids=["fCounty","fCity","fType","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
   let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
-  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();fillCities();page=1;draw(true,true)};
+  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();applyDefaults();page=1;draw(true,true)};
   $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
   initMap();
 }
