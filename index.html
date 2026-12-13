@@ -222,6 +222,15 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 .dmls{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
 .court b{color:var(--navy)}
 .court small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.inqbtn,.inqsend{display:block;width:100%;margin-top:14px;height:44px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:700 15px Lexend,sans-serif;cursor:pointer}
+.inqbtn:hover,.inqsend:hover{background:#24395e}.inqsend:disabled{opacity:.6;cursor:default}
+.inq{margin-top:14px}.inq label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:10px}
+.inq label em{font-style:normal;font-weight:400;color:var(--muted)}
+.inq input:not([type=checkbox]),.inq textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:400 14px Lexend,sans-serif;color:var(--text);box-sizing:border-box}
+.inq textarea{resize:vertical}.inq .chk{display:flex;font-weight:500}.inq .hp{position:absolute;left:-9999px;width:1px;height:1px}
+.inq #inqTs{margin:4px 0 0}.inqmsg{font-size:13px;margin-top:8px}.inqmsg.err{color:#B3261E}
+.inqnote{font-size:12px;color:var(--muted);margin:10px 0 0}
+.inqdone{margin-top:14px;padding:12px 14px;border-radius:8px;background:#E8EEF6;color:var(--navy);font-size:14px}
 #dmap{height:300px;border-radius:12px;border:1px solid var(--line)}
 #vDetail{max-width:1240px;margin:0 auto;padding:20px 16px 8px}
 @media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}}
@@ -326,6 +335,9 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 <script>
 /* Where photos come from. Leave blank to show placeholders (preview). In production this is the photo service URL. */
 const PHOTO_BASE = "https://bscmls-photos.little-tree-b2c5.workers.dev";
+// Contact-the-agent form. Leave TS_SITEKEY blank to hide the form until the email service is set up.
+const INQ_URL = "https://bscmls-inquiry.little-tree-b2c5.workers.dev/inquiry";
+const TS_SITEKEY = "";
 /* Street map (roads, highways and towns clearly labeled). Paste the ArcGIS Location Platform API key here.
    With no key, the page falls back to the basic OpenStreetMap map. */
 const ESRI_KEY = "AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH";
@@ -391,6 +403,46 @@ function pvMore(x){   // year built + subdivision for the photo viewer
   const det=CURDET||{},yb=det.yb||x.yb,sd=det.subd||x.sd;
   const r=[yb?["Year built",yb]:null,sd&&!/^(other|none|n\/a)$/i.test(sd)?["Subdivision",sd]:null].filter(Boolean);
   return r.length?`<div class="pvmore">${r.map(([k,v])=>`<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join("")}</div>`:"";
+}
+/* ---------- contact the listing agent ---------- */
+function inqHtml(x){
+  const where=x.a?`${x.a}, ${x.c} (MLS #${x.mls})`:`MLS #${x.mls} in ${x.c}`;
+  return `<button type="button" class="inqbtn" id="inqOpen">Contact the listing agent</button>
+  <form class="inq hidden" id="inqForm" novalidate>
+    <label>Name<input name="name" autocomplete="name" maxlength="100" required></label>
+    <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
+    <label>Phone <em>(optional)</em><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+    <label>Message<textarea name="message" rows="4" maxlength="2000" required>I'm interested in ${esc(where)}.</textarea></label>
+    <label class="chk"><input type="checkbox" name="showing"> I'd like to schedule a showing</label>
+    <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div id="inqTs"></div>
+    <button type="submit" class="inqsend">Send message</button>
+    <div class="inqmsg" id="inqMsg" role="status"></div>
+    <p class="inqnote">Your message goes directly to the listing agent. BSCMLS does not keep or sell your information.</p>
+  </form>`;
+}
+let tsLoad=null;
+function loadTs(){return tsLoad||(tsLoad=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}))}
+function wireInq(x){
+  const b=$("inqOpen"),f=$("inqForm");if(!b)return;
+  let tsId=null;
+  b.onclick=()=>{b.classList.add("hidden");f.classList.remove("hidden");f.elements.name.focus();
+    loadTs().then(()=>{tsId=turnstile.render("#inqTs",{sitekey:TS_SITEKEY,size:"flexible"})}).catch(()=>{})};
+  f.onsubmit=async e=>{
+    e.preventDefault();const v=n=>f.elements[n].value.trim(),msg=$("inqMsg"),btn=f.querySelector(".inqsend");
+    msg.className="inqmsg";msg.textContent="";
+    if(!v("name")||!/^\S+@\S+\.\S+$/.test(v("email"))||!v("message")){msg.textContent="Please enter your name, a valid email address and a message.";msg.classList.add("err");return}
+    const token=window.turnstile&&tsId!==null?turnstile.getResponse(tsId):"";
+    if(!token){msg.textContent="Please wait a moment for the spam check to finish, then try again.";msg.classList.add("err");return}
+    btn.disabled=true;btn.textContent="Sending…";
+    try{
+      const r=await fetch(INQ_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:x.k,name:v("name"),email:v("email"),phone:v("phone"),message:v("message"),showing:f.elements.showing.checked,website:f.elements.website.value,token})});
+      const j=await r.json().catch(()=>({}));
+      if(j.ok){f.innerHTML=`<div class="inqdone"><b>Message sent.</b><br>${esc(x.ag||"The listing agent")} will reply to you by email${v("phone")?" or phone":""}.</div>`;return}
+      msg.textContent=j.error||"Your message couldn't be sent. Please try again later.";
+    }catch(_){msg.textContent="Your message couldn't be sent. Please check your connection and try again."}
+    msg.classList.add("err");btn.disabled=false;btn.textContent="Send message";if(window.turnstile&&tsId!==null)turnstile.reset(tsId);
+  };
 }
 function factsHtml(x){
   const f=[];
@@ -703,9 +755,10 @@ async function showDetail(k){
       <div class="box"><h3>Listing courtesy of</h3><div class="court">
         <div class="agent">${avatar(x,"l")}<div class="nm">${esc(x.ag||"")}</div></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
-        <small>Contact the listing brokerage for more information or to schedule a showing.</small></div></div>
+        ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
+  wireInq(x);
   document.querySelector("#vDetail .gal").addEventListener("click",e=>{const el=e.target.closest("[data-p]");if(el)openViewer(+el.dataset.p)});
   if($("remBtn")){
     let open=false;
