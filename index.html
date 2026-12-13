@@ -41,12 +41,24 @@ body.app .foot{display:none}
 #vSearch{flex:1;min-height:0;display:flex;flex-direction:column}
 .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid #DCE3EC;background:#fff}
 .fbar input[type=text],.fbar select{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
-.fbar input[type=text]{flex:1 1 260px;min-width:200px}
+.fbar input[type=text]{flex:1 1 220px;min-width:180px}
 .fbar select{flex:0 1 auto}
 .chk{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chk input{width:18px;height:18px;accent-color:var(--navy)}
 .lnk{border:0;background:none;color:var(--navy);font-weight:600;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:0 4px}
-.panes{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+.panes{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;position:relative}
+.mbtn{height:40px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;font-weight:600;font-size:14px;padding:0 14px;cursor:pointer;white-space:nowrap}
+.mbtn.on{background:var(--navy);color:#fff}
+#more{position:absolute;z-index:1200;top:0;left:0;right:0;max-height:78%;overflow:auto;background:#fff;border-bottom:1px solid #DCE3EC;box-shadow:0 10px 24px rgba(27,44,74,.18);padding:18px 22px 0}
+#more .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px}
+#more fieldset{border:0;margin:0;padding:0;min-width:0}
+#more legend{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding:0}
+#more select,#more input[type=text],#more input[type=number]{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 8px}
+#more .two{display:flex;gap:8px;align-items:center}#more .two span{color:var(--muted)}
+#more .chk{margin:0 0 7px;font-weight:400}
+#more .mfoot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 14px;margin-top:16px;border-top:1px solid #EEF0F3}
+#more .done{height:40px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:0 22px;cursor:pointer}
+#more .hint{font-size:12px;color:var(--muted);margin-top:5px}
 #map{height:100%;min-height:0;border-right:1px solid #DCE3EC}
 .list{overflow-y:auto;min-height:0;padding:16px 18px 10px;overscroll-behavior:contain}
 .lhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
@@ -72,7 +84,8 @@ body.app .foot{display:none}
   .fbar input[type=text]{flex-basis:100%}.fbar select{flex:1 1 30%}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:600px){.grid{grid-template-columns:1fr}}
+@media (max-width:900px){#more{position:fixed;top:0;bottom:0;max-height:none}#more .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.grid{grid-template-columns:1fr}#more .mg{grid-template-columns:1fr}}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
 .card:hover{box-shadow:0 6px 18px rgba(27,44,74,.14);transform:translateY(-2px)}
 .ph{position:relative;aspect-ratio:16/10;background:#DCE3EC;overflow:hidden}
@@ -137,6 +150,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 .ohrow b{color:var(--navy)}
 .box.oh{border-top:4px solid var(--gold)}
 .court{font-size:14.5px;line-height:1.5}
+.vtb{display:block;text-align:center;font-weight:600;color:var(--navy);text-decoration:none;border-color:var(--navy)}.vtb:hover{background:var(--soft)}
 .agent{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .agent .nm{font-size:17px;font-weight:600;color:var(--navy)}
 .agent a,.court a{color:var(--navy)}
@@ -164,6 +178,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 <div id="vSearch">
   <div class="fbar">
     <input type="text" id="fKw" placeholder="Address, city, subdivision or MLS #" aria-label="Search">
+    <select id="fCounty" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" aria-label="City"><option value="">All cities</option></select>
     <select id="fType" aria-label="Property type"><option value="">All property types</option></select>
     <select id="fMin" aria-label="Min price"></select>
@@ -172,9 +187,50 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
     <select id="fBaths" aria-label="Baths"></select>
     <label class="chk"><input type="checkbox" id="fOh"> Open houses only</label>
     <select class="hidden" id="fDate" aria-label="Open house date"><option value="">Any open house date</option></select>
+    <button class="mbtn" id="bMore" type="button" aria-expanded="false" aria-controls="more">More filters</button>
     <button class="lnk" id="reset" type="button">Reset</button>
   </div>
   <div class="panes" id="panes">
+    <div id="more" class="hidden" role="dialog" aria-label="More filters">
+      <div class="mg">
+        <fieldset><legend>Listing status</legend>
+          <label class="chk"><input type="checkbox" id="mAct" checked> Active</label>
+          <label class="chk"><input type="checkbox" id="mUc" checked> Under contract</label></fieldset>
+        <fieldset><legend>Listing type</legend>
+          <label class="chk"><input type="checkbox" id="mNew"> New construction</label>
+          <label class="chk"><input type="checkbox" id="mRed"> Price reduced</label>
+          <label class="chk"><input type="checkbox" id="mVt"> Has a virtual tour</label></fieldset>
+        <fieldset><legend>Listing updates</legend>
+          <select id="mDays" aria-label="Listed within"><option value="">Listed any time</option><option value="1">Listed in the last day</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select>
+          <div style="height:8px"></div>
+          <select id="mPc" aria-label="Price changed within"><option value="">Any price history</option><option value="7">Price changed in the last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></fieldset>
+        <fieldset><legend>55+ communities</legend>
+          <select id="mSr" aria-label="55+ communities"><option value="">Include</option><option value="no">Don't include</option><option value="only">Only show 55+</option></select></fieldset>
+        <fieldset><legend>Home size (sq ft)</legend><div class="two"><select id="mSfMin" aria-label="Min sq ft"></select><span>–</span><select id="mSfMax" aria-label="Max sq ft"></select></div></fieldset>
+        <fieldset><legend>Lot size (acres)</legend><div class="two"><select id="mAcMin" aria-label="Min acres"></select><span>–</span><select id="mAcMax" aria-label="Max acres"></select></div></fieldset>
+        <fieldset><legend>Year built</legend><div class="two"><input type="number" id="mYbMin" placeholder="Min" min="1850" max="2100" aria-label="Min year built"><span>–</span><input type="number" id="mYbMax" placeholder="Max" min="1850" max="2100" aria-label="Max year built"></div></fieldset>
+        <fieldset><legend>HOA dues (per month)</legend>
+          <select id="mHoa" aria-label="HOA dues"><option value="">Any</option><option value="0">No HOA dues</option><option value="100">$100 or less</option><option value="200">$200 or less</option><option value="300">$300 or less</option><option value="500">$500 or less</option><option value="1000">$1,000 or less</option></select></fieldset>
+        <fieldset><legend>Garage spaces</legend>
+          <select id="mGs" aria-label="Garage spaces"><option value="">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></fieldset>
+        <fieldset><legend>Stories</legend>
+          <select id="mLv" aria-label="Stories"><option value="">Any</option><option value="1">Single level</option><option value="2">Two or more</option></select>
+          <label class="chk" style="margin-top:10px"><input type="checkbox" id="mBs"> Has a basement</label></fieldset>
+        <fieldset><legend>Features</legend>
+          <label class="chk"><input type="checkbox" data-fl="m"> Mountain views</label>
+          <label class="chk"><input type="checkbox" data-fl="v"> Any view</label>
+          <label class="chk"><input type="checkbox" data-fl="w"> Waterfront</label>
+          <label class="chk"><input type="checkbox" data-fl="h"> Horse property</label></fieldset>
+        <fieldset><legend>&nbsp;</legend>
+          <label class="chk"><input type="checkbox" data-fl="f"> Fireplace</label>
+          <label class="chk"><input type="checkbox" data-fl="a"> Central air</label>
+          <label class="chk"><input type="checkbox" data-fl="n"> Fenced yard</label></fieldset>
+        <fieldset style="grid-column:span 2"><legend>Keywords</legend>
+          <input type="text" id="mKw" placeholder="e.g. shop, hot tub, river" aria-label="Keywords">
+          <div class="hint">Searches listing descriptions. Separate words with commas; all must match.</div></fieldset>
+      </div>
+      <div class="mfoot"><button class="lnk" id="mClear" type="button">Clear these filters</button><span class="count" id="mCount"></span><button class="done" id="mDone" type="button">Show results</button></div>
+    </div>
     <div id="map"></div>
     <div class="list" id="list">
       <div class="lhead"><h1 id="title">Property Search</h1><div class="count" id="count"></div></div>
@@ -230,7 +286,8 @@ const dayLabel=k=>new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"s
 function tm(s){const t=d(s);let h=t.getHours(),m=t.getMinutes(),ap=h>=12?"pm":"am";h=h%12||12;return h+(m?":"+String(m).padStart(2,"0"):"")+ap}
 function range(o){let a=tm(o.start),b=tm(o.end);if(a.slice(-2)===b.slice(-2))a=a.slice(0,-2);return a+"–"+b}
 const photo=(k,n)=>PHOTO_BASE?`${PHOTO_BASE}/${k}/${n}`:"";
-const GALLATIN=[[45.09,-112.22],[46.13,-109.98]];
+const HOME=[45.62,-111.12];  // default view: Gallatin County, centered near Bozeman
+function goHome(){map.invalidateSize();map.setView(HOME,$("map").offsetWidth<700?8:9)}
 const hasPin=x=>x.a&&x.la>=44.3&&x.la<=49.1&&x.lo>=-116.1&&x.lo<=-104;  // inside Montana; bad pins are skipped
 const isLand=x=>/Land|Farm/.test(x.t)&&!x.sf;
 const courtesy=x=>[x.ag,x.of].filter(Boolean).map(esc).join(", ");
@@ -252,7 +309,17 @@ function factsHtml(x){
 
 /* ---------- search ---------- */
 function setup(){
-  opt($("fCity"),[...new Set(ALL.map(x=>x.c))].sort().map(c=>[c,c]));
+  opt($("fCounty"),[...new Set(ALL.map(x=>x.co).filter(Boolean))].sort().map(c=>[c,c+" County"]));
+  fillCities();
+  const SF=[500,750,1000,1250,1500,1750,2000,2500,3000,3500,4000,5000,7500],AC=[0.1,0.25,0.5,1,2,5,10,20,40,80,160,320,640];
+  opt($("mSfMin"),[["","No min"],...SF.map(v=>[v,v.toLocaleString("en-US")])]);opt($("mSfMax"),[["","No max"],...SF.map(v=>[v,v.toLocaleString("en-US")])]);
+  opt($("mAcMin"),[["","No min"],...AC.map(v=>[v,v])]);opt($("mAcMax"),[["","No max"],...AC.map(v=>[v,v])]);
+  $("fCounty").addEventListener("change",fillCities);
+  $("bMore").onclick=()=>toggleMore();$("mDone").onclick=()=>toggleMore(false);
+  $("mClear").onclick=()=>{clearMore();page=1;draw(true)};
+  $("more").addEventListener("change",()=>{page=1;draw(true)});
+  let tk;$("mKw").addEventListener("input",()=>{clearTimeout(tk);tk=setTimeout(()=>{loadRemarks();page=1;draw(true)},300)});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("more").classList.contains("hidden"))toggleMore(false)});
   const types=[...new Set(ALL.map(x=>x.t))].sort((a,b)=>((TYPE_ORDER.indexOf(a)+1)||99)-((TYPE_ORDER.indexOf(b)+1)||99)||a.localeCompare(b));
   opt($("fType"),types.map(t=>[t,TYPE_NAMES[t]||words(t)]));
   opt($("fMin"),[["","Min price"],...PRICES.map(p=>[p,short(p)])]);
@@ -263,19 +330,71 @@ function setup(){
   if(P.get("oh")==="1"){$("fOh").checked=true;$("fSort").value="oh";$("title").textContent="Open Houses";document.title="Open Houses | Big Sky Country MLS"}
   $(P.get("oh")==="1"?"nOh":"nSearch").classList.add("on");$("yr").textContent=new Date().getFullYear();
   if(P.get("city"))$("fCity").value=P.get("city");
-  const ids=["fCity","fType","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
+  const ids=["fCounty","fCity","fType","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
   let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
-  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";page=1;draw(true,true)};
+  $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();fillCities();page=1;draw(true,true)};
   $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
   initMap();
+}
+let REM=null,remLoading=false;
+function loadRemarks(){
+  if(REM||remLoading||!$("mKw").value.trim())return;
+  remLoading=true;
+  fetch("data/remarks.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{REM=j;page=1;draw(true)}).catch(()=>{REM={}}).finally(()=>remLoading=false);
+}
+function fillCities(){
+  const co=$("fCounty").value,cur=$("fCity").value,sel=$("fCity");
+  const cities=[...new Set(ALL.filter(x=>!co||x.co===co).map(x=>x.c).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">'+(co?"All cities in "+esc(co)+" County":"All cities")+'</option>';
+  opt(sel,cities.map(c=>[c,c]));
+  sel.value=cities.includes(cur)?cur:"";
+}
+function toggleMore(show){
+  const m=$("more"),on=show===undefined?m.classList.contains("hidden"):show;
+  m.classList.toggle("hidden",!on);$("bMore").setAttribute("aria-expanded",on);
+}
+function clearMore(){
+  $("more").querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=(c.id==="mAct"||c.id==="mUc"));
+  $("more").querySelectorAll("select").forEach(e=>e.value="");
+  $("more").querySelectorAll("input[type=text],input[type=number]").forEach(e=>e.value="");
+}
+function moreState(){
+  const v=id=>$(id).value,n=id=>v(id)===""?null:+v(id);
+  const M={act:$("mAct").checked,uc:$("mUc").checked,nc:$("mNew").checked,rd:$("mRed").checked,vt:$("mVt").checked,
+    days:n("mDays"),pc:n("mPc"),sr:v("mSr"),sfMin:n("mSfMin"),sfMax:n("mSfMax"),acMin:n("mAcMin"),acMax:n("mAcMax"),
+    ybMin:n("mYbMin"),ybMax:n("mYbMax"),hoa:n("mHoa"),gs:n("mGs"),lv:n("mLv"),bs:$("mBs").checked,
+    fl:[...$("more").querySelectorAll("input[data-fl]:checked")].map(c=>c.dataset.fl),
+    kw:v("mKw").toLowerCase().split(",").map(w=>w.trim()).filter(Boolean)};
+  M.count=[!M.act||!M.uc,M.nc,M.rd,M.vt,M.days,M.pc,M.sr,M.sfMin||M.sfMax,M.acMin||M.acMax,M.ybMin||M.ybMax,M.hoa!==null,M.gs,M.lv,M.bs,M.kw.length].filter(Boolean).length+M.fl.length;
+  return M;
+}
+function moreOk(x,M,today){
+  if(!M.act&&x.s!=="ActiveUnderContract")return false;
+  if(!M.uc&&x.s==="ActiveUnderContract")return false;
+  if(M.nc&&!x.nc)return false;if(M.rd&&!x.rd)return false;if(M.vt&&!x.vt)return false;
+  if(M.days&&x.dom>M.days)return false;
+  if(M.pc&&!(x.pcd&&(today-new Date(x.pcd+"T12:00:00"))/864e5<=M.pc))return false;
+  if(M.sr==="no"&&x.sr)return false;if(M.sr==="only"&&!x.sr)return false;
+  if(M.sfMin&&!(x.sf>=M.sfMin))return false;if(M.sfMax&&!(x.sf&&x.sf<=M.sfMax))return false;
+  if(M.acMin&&!(x.ac>=M.acMin))return false;if(M.acMax&&!(x.ac&&x.ac<=M.acMax))return false;
+  if(M.ybMin&&!(x.yb>=M.ybMin))return false;if(M.ybMax&&!(x.yb&&x.yb<=M.ybMax))return false;
+  if(M.hoa!==null&&!((x.hoa||0)<=M.hoa))return false;
+  if(M.gs&&!((x.gs||0)>=M.gs))return false;
+  if(M.lv===1&&x.lv!==1)return false;if(M.lv===2&&!(x.lv>=2))return false;
+  if(M.bs&&!(x.fl||"").includes("b"))return false;
+  for(const f of M.fl)if(!(x.fl||"").includes(f))return false;
+  if(M.kw.length){if(!REM)return true;const t=REM[x.k]||"";if(!M.kw.every(w=>t.includes(w)))return false}
+  return true;
 }
 function filtered(){
   const kw=$("fKw").value.trim().toLowerCase(),c=$("fCity").value,ty=$("fType").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
         bd=+$("fBeds").value||0,ba=+$("fBaths").value||0,oh=$("fOh").checked,dt=$("fDate").value,s=$("fSort").value;
   $("fDate").classList.toggle("hidden",!oh);
-  let r=ALL.filter(x=>(!c||x.c===c)&&(!ty||x.t===ty)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
+  const co=$("fCounty").value,M=moreState(),today=new Date();
+  $("bMore").textContent=M.count?`More filters (${M.count})`:"More filters";$("bMore").classList.toggle("on",!!M.count);
+  let r=ALL.filter(x=>(!co||x.co===co)&&moreOk(x,M,today)&&(!c||x.c===c)&&(!ty||x.t===ty)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
     &&(!oh||x.oh.length)&&(!oh||!dt||x.oh.some(o=>dayKey(o.start)===dt))
     &&(!kw||[x.a,x.c,x.z,x.mls,x.sd].some(v=>v&&String(v).toLowerCase().includes(kw))));
   const nextOh=x=>x.oh.length?d(x.oh[0].start):new Date(8.64e15);
@@ -298,7 +417,7 @@ function card(x){
 /* filters changed: rebuild map pins (refit=true) and the list */
 function draw(refit,home){
   CUR=filtered();
-  if(home){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit="home";else map.fitBounds(GALLATIN);drawList();return}
+  if(home){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit="home";else goHome();drawList();return}
   if(refit!==false){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!$("map").offsetWidth)needFit=true;else fitTo(CUR)}
   drawList();
 }
@@ -310,6 +429,7 @@ function inView(){
 function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   const n=r.length.toLocaleString("en-US");
+  $("mCount").textContent=`${CUR.length.toLocaleString("en-US")} matching listing${CUR.length===1?"":"s"}`;
   $("count").textContent=r.length?`${n} listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth?" in this map area":""}`:"";
   const sl=r.slice((page-1)*PER,page*PER);
   $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
@@ -345,7 +465,7 @@ function fitTo(r){
 }
 function mobileView(showMap){
   $("panes").classList.toggle("showmap",showMap);$("bMap").classList.toggle("on",showMap);$("bList").classList.toggle("on",!showMap);
-  if(showMap)setTimeout(()=>{map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?map.fitBounds(GALLATIN):fitTo(CUR)}},50);
+  if(showMap)setTimeout(()=>{map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}},50);
 }
 
 /* ---------- detail ---------- */
@@ -356,7 +476,7 @@ async function showDetail(k){
   gal={i:1,n:Math.max(1,x.pc||1),k};
   const f=det.f||{},sub=SUB_NAMES[x.st]||words(x.st||"");
   const facts=[["MLS #",x.mls],["Status",x.s==="ActiveUnderContract"?"Under contract":"Active"],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Days on market",x.dom],
-    ["Year built",det.yb],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
+    ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
     ["HOA dues",det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter"):""],
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
@@ -384,6 +504,7 @@ async function showDetail(k){
     </div>
     <div class="side">
       ${x.oh.length?`<div class="box oh"><h3>Open house</h3>${x.oh.map(o=>`<div class="ohrow"><b>${dayLabel(dayKey(o.start))}</b><span>${range(o)}</span></div>`).join("")}</div>`:""}
+      ${det.vt&&site(det.vt)?`<a class="box vtb" href="${esc(det.vt)}" target="_blank" rel="noopener nofollow">▶ Take the virtual tour</a>`:""}
       <div class="box"><h3>Listing courtesy of</h3><div class="court">
         <div class="agent">${avatar(x,"l")}<div class="nm">${esc(x.ag||"")}</div></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
@@ -407,7 +528,7 @@ let scrollY0=0;
 function route(){
   const m=location.hash.match(/^#\/listing\/(\w+)/);
   if(m){fromSearch=lastView==="search";lastView="detail";scrollY0=window.scrollY;listY=$("list").scrollTop;document.body.classList.remove("app");$("vSearch").classList.add("hidden");$("vDetail").classList.remove("hidden");showDetail(m[1]);window.scrollTo(0,0)}
-  else{lastView="search";$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");document.body.classList.add("app");if(map){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?map.fitBounds(GALLATIN):fitTo(CUR)}}window.scrollTo(0,scrollY0);$("list").scrollTop=listY}
+  else{lastView="search";$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");document.body.classList.add("app");if(map){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}}window.scrollTo(0,scrollY0);$("list").scrollTop=listY}
 }
 window.addEventListener("hashchange",route);
 

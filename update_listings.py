@@ -30,7 +30,10 @@ SUMMARY = ("ListingKey,ListingId,UnparsedAddress,City,PostalCode,ListPrice,Bedro
            "InternetAddressDisplayYN")
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
           "Heating,Cooling,Appliances,InteriorFeatures,ExteriorFeatures,Flooring,View,WaterSource,Sewer,LotFeatures,"
-          "Basement,ParkingFeatures,Roof,ConstructionMaterials")
+          "Basement,ParkingFeatures,Roof,ConstructionMaterials,NewConstructionYN,VirtualTourURLUnbranded,Levels,"
+          "SeniorCommunityYN,PriceChangeTimestamp,OriginalListPrice,WaterfrontYN,HorseYN,FireplaceYN,Fencing")
+HOA_PER_MONTH = {"Monthly": 1, "Quarterly": 1 / 3, "SemiAnnually": 1 / 6, "Annually": 1 / 12, "Weekly": 52 / 12}
+NOT_A_BASEMENT = {"CrawlSpace", "None", "Slab", ""}
 FEATURES = [("Heating", "Heating"), ("Cooling", "Cooling"), ("Appliances", "Appliances"),
             ("Interior", "InteriorFeatures"), ("Exterior", "ExteriorFeatures"), ("Flooring", "Flooring"),
             ("Basement", "Basement"), ("Lot", "LotFeatures"), ("Parking", "ParkingFeatures"), ("Roof", "Roof"),
@@ -88,6 +91,39 @@ def agent_photos(tok):
         "$select": "MediaKey,ResourceRecordKey", "$orderby": "MediaKey", "$top": 1000})}
 
 
+def extras(p):
+    """Small flags used by the search filters (More filters)."""
+    fee, freq = p.get("AssociationFee") or 0, p.get("AssociationFeeFrequency") or "Monthly"
+    levels = p.get("Levels") or ""
+    basement = set((p.get("Basement") or "").split(","))
+    view = p.get("View") or ""
+    cool = p.get("Cooling") or ""
+    flags = "".join(code for code, on in [
+        ("f", p.get("FireplaceYN") is True or "Fireplace" in (p.get("InteriorFeatures") or "")),
+        ("a", "CentralAir" in cool),
+        ("n", bool(p.get("Fencing")) and p.get("Fencing") != "None"),
+        ("w", p.get("WaterfrontYN") is True),
+        ("h", p.get("HorseYN") is True),
+        ("m", "Mountain" in view),
+        ("v", bool(view) and view != "None"),
+        ("b", bool(basement - NOT_A_BASEMENT)),
+    ] if on)
+    orig, price = p.get("OriginalListPrice"), p.get("ListPrice")
+    return {
+        "co": p.get("CountyOrParish") or "",
+        "yb": p.get("YearBuilt"),
+        "gs": p.get("GarageSpaces") or 0,
+        "lv": (1 if levels == "One" else 2) if levels else None,
+        "hoa": round(fee * HOA_PER_MONTH.get(freq, 1)) if fee else 0,
+        "nc": 1 if p.get("NewConstructionYN") is True else 0,
+        "sr": 1 if p.get("SeniorCommunityYN") is True else 0,
+        "vt": 1 if p.get("VirtualTourURLUnbranded") else 0,
+        "rd": 1 if orig and price and price < orig else 0,          # price reduced since listing
+        "pcd": (p.get("PriceChangeTimestamp") or "")[:10],          # date of last price change
+        "fl": flags,
+    }
+
+
 def fix_time(s):
     """Agents sometimes enter 12:00 or 1:30 as AM when they mean PM. No public open house starts
     between midnight and 7 am, so treat those hours as PM."""
@@ -125,7 +161,7 @@ def main():
     photos = agent_photos(tok)
 
     os.makedirs(f"{OUT}/details", exist_ok=True)
-    items, keep = [], set()
+    items, keep, remarks = [], set(), {}
     for p in props:
         if p.get("InternetEntireListingDisplayYN") is not True or not p.get("ListPrice"):
             continue                                  # double-check IDX Include on every row
@@ -148,7 +184,10 @@ def main():
             "op": phone(p.get("ListOfficePhone")), "ou": sites.get(p.get("ListOfficeKey"), ""),
             "pc": p.get("PhotosCount") or 0, "sd": p.get("SubdivisionName") or "",
             "oh": sorted(oh.get(k, []), key=lambda o: o["start"]),
+            **extras(p),
         })
+        if p.get("PublicRemarks"):
+            remarks[k] = p["PublicRemarks"].lower()
         fee = p.get("AssociationFee")
         detail = {
             "k": k, "r": p.get("PublicRemarks") or "", "yb": p.get("YearBuilt"),
@@ -157,6 +196,8 @@ def main():
             "county": p.get("CountyOrParish") or "",
             "subd": p.get("SubdivisionName") or "",
             "f": {label: p[field] for label, field in FEATURES if p.get(field)},
+            "lv": p.get("Levels") or "",
+            "vt": p.get("VirtualTourURLUnbranded") or "",
         }
         with open(f"{OUT}/details/{k}.json", "w") as f:
             json.dump(detail, f, separators=(",", ":"))
@@ -165,6 +206,8 @@ def main():
     for path in glob.glob(f"{OUT}/details/*.json"):   # remove listings that are no longer active or allowed
         if os.path.basename(path)[:-5] not in keep:
             os.remove(path)
+    with open(f"{OUT}/remarks.json", "w") as f:      # for the Keywords filter, loaded only when used
+        json.dump(remarks, f, separators=(",", ":"))
     with open(f"{OUT}/listings.json", "w") as f:
         json.dump({"updated": now.isoformat(timespec="minutes"), "items": items}, f, separators=(",", ":"))
     print(f"{len(items)} listings, {sum(1 for i in items if i['oh'])} with open houses")
