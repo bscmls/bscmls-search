@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="suggest.js"></script>
 <style>
 :root{--navy:#1B2C4A;--gold:#E2AE4C;--line:#C4C9D0;--soft:#EEF2F7;--muted:#5F6E84;--text:#1F2E4D}
 *{box-sizing:border-box}
@@ -41,7 +42,11 @@ body.app .foot{display:none}
 #vSearch{flex:1;min-height:0;display:flex;flex-direction:column}
 .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid #DCE3EC;background:#fff}
 .fbar input[type=text],.fbar select{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
-.fbar input[type=text]{flex:1 1 220px;min-width:180px}
+.fbar .kw{position:relative;flex:1 1 240px;min-width:200px}.fbar .kw input{width:100%}
+.sg{position:absolute;z-index:1500;left:0;right:0;top:calc(100% + 4px);min-width:320px;background:#fff;border:1px solid #DCE3EC;border-radius:10px;box-shadow:0 10px 26px rgba(27,44,74,.2);max-height:360px;overflow:auto;padding:5px 0}
+.sgi{display:flex;gap:11px;align-items:center;padding:8px 14px;cursor:pointer}.sgi:hover,.sgi.on{background:var(--soft)}
+.sgi b{display:block;font-weight:600;font-size:14px}.sgi small{display:block;font-size:12px;color:var(--muted)}
+.sgic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}.sgic svg{width:15px;height:15px;fill:var(--navy)}
 .fbar select{flex:0 1 auto}
 .chk{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chk input{width:18px;height:18px;accent-color:var(--navy)}
@@ -81,7 +86,7 @@ body.app .foot{display:none}
   .panes{display:block}.list{overflow:visible;padding:14px 14px 6px}
   #map{height:70vh;border:0;display:none}.panes.showmap #map{display:block}.panes.showmap .list .grid,.panes.showmap .list .pager{display:none}
   .seg.mtog{display:inline-flex}.lopts .chk{display:none}
-  .fbar input[type=text]{flex-basis:100%}.fbar select{flex:1 1 30%}
+  .fbar .kw{flex-basis:100%}.fbar select{flex:1 1 30%}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:900px){#more{position:fixed;top:0;bottom:0;max-height:none}#more .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -177,7 +182,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 10px;padding-bottom:8px;bo
 <!-- SEARCH VIEW -->
 <div id="vSearch">
   <div class="fbar">
-    <input type="text" id="fKw" placeholder="Address, city, subdivision or MLS #" aria-label="Search">
+    <div class="kw"><input type="text" id="fKw" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"></div>
     <select id="fCounty" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" aria-label="City"><option value="">All cities</option></select>
     <select id="fType" aria-label="Property type"><option value="">All property types</option></select>
@@ -271,7 +276,7 @@ const SUB_NAMES={SingleFamilyResidence:"Single Family",Condominium:"Condominium"
 const typeLine=x=>[TYPE_NAMES[x.t]||words(x.t||""),x.st?(SUB_NAMES[x.st]||words(x.st)):""].filter(Boolean).join(" - ");
 const $=id=>document.getElementById(id);
 /* Starting filters for Property Search (Open Houses starts with everything) */
-const DEFAULTS={fCounty:"Gallatin",fType:"Residential"};
+const DEFAULTS={};   // no starting filters: visitors arrive from the bscmls.com search box
 function applyDefaults(){
   if(P.get("oh")!=="1")for(const[id,v]of Object.entries(DEFAULTS)){const e=$(id);if([...e.options].some(o=>o.value===v))e.value=v}
   fillCities();
@@ -342,7 +347,14 @@ function setup(){
   if(P.get("oh")==="1"){$("fOh").checked=true;$("fSort").value="oh";$("title").textContent="Open Houses";document.title="Open Houses | Big Sky Country MLS"}
   $(P.get("oh")==="1"?"nOh":"nSearch").classList.add("on");$("yr").textContent=new Date().getFullYear();
   applyDefaults();
+  // filters passed in from the start page (start.html) or a shared link
+  if(P.get("county")){$("fCounty").value=P.get("county");fillCities()}
   if(P.get("city"))$("fCity").value=P.get("city");
+  if(P.get("q"))$("fKw").value=P.get("q");
+  if(P.get("zip"))$("fKw").value=P.get("zip");
+  if(P.get("mls"))$("fKw").value=P.get("mls");
+  const SIDX=BSCSuggest.indexFrom(ALL);
+  BSCSuggest.attach($("fKw"),()=>SIDX,pickSuggestion);
   const ids=["fCounty","fCity","fType","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
@@ -351,10 +363,34 @@ function setup(){
   $("bList").onclick=()=>mobileView(false);$("bMap").onclick=()=>mobileView(true);
   initMap();
 }
-let REM=null,remLoading=false,CITY_CTR={};
+/* what to do when a search-box suggestion is chosen on this page */
+function pickSuggestion(it){
+  const set=(id,v)=>{$(id).value=v};
+  if(it.kind==="near"){$("fKw").value="";nearMe();return}
+  if(it.kind==="listing"){set("fKw",it.mls);page=1;draw(true);location.hash="#/listing/"+it.key;return}
+  ["fCounty","fCity"].forEach(id=>set(id,""));fillCities();
+  if(it.kind==="city"){if(it.county){set("fCounty",it.county);fillCities()}set("fCity",it.city);set("fKw","")}
+  else if(it.kind==="county"){set("fCounty",it.county);fillCities();set("fKw","")}
+  else if(it.kind==="zip")set("fKw",it.zip);
+  else if(it.kind==="sub"){set("fKw",it.name)}
+  else if(it.kind==="text")set("fKw",it.text);
+  page=1;draw(true);
+}
+/* "Current location": zoom the map to where the visitor is (the browser asks permission first) */
+function nearMe(){
+  if(!navigator.geolocation){return}
+  navigator.geolocation.getCurrentPosition(p=>{
+    $("fBounds").checked=true;
+    if(window.innerWidth<=900)mobileView(true);
+    map.setView([p.coords.latitude,p.coords.longitude],12);
+  },()=>{},{timeout:10000,maximumAge:600000});
+}
+let REM=null,remLoading=false,CITY_CTR={},EXACT=false;
+const ctr=x=>CITY_CTR[x.c+"|"+x.co]||CITY_CTR["|"+x.co];
 function cityCenters(){
   const acc={};
   ALL.filter(hasPin).forEach(x=>{const k=x.c+"|"+x.co,a=acc[k]||(acc[k]=[0,0,0]);a[0]+=x.la;a[1]+=x.lo;a[2]++});
+  ALL.filter(hasPin).forEach(x=>{const k="|"+x.co,a=acc[k]||(acc[k]=[0,0,0]);a[0]+=x.la;a[1]+=x.lo;a[2]++});   // county fallback
   for(const k in acc)CITY_CTR[k]=[acc[k][0]/acc[k][2],acc[k][1]/acc[k][2]];
 }
 function loadRemarks(){
@@ -411,6 +447,10 @@ function filtered(){
   $("fDate").classList.toggle("hidden",!oh);
   const co=$("fCounty").value,M=moreState(),today=new Date();
   $("bMore").textContent=M.count?`More filters (${M.count})`:"More filters";$("bMore").classList.toggle("on",!!M.count);
+  // an exact MLS # in the search box finds that listing no matter what other filters are set
+  const exact=/^\d{5,7}$/.test(kw)&&ALL.filter(x=>x.mls===kw);
+  EXACT=!!(exact&&exact.length);
+  if(EXACT)return exact;
   let r=ALL.filter(x=>(!co||x.co===co)&&moreOk(x,M,today)&&(!c||x.c===c)&&(!ty||x.t===ty)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
     &&(!oh||x.oh.length)&&(!oh||!dt||x.oh.some(o=>dayKey(o.start)===dt))
     &&(!kw||[x.a,x.c,x.z,x.mls,x.sd].some(v=>v&&String(v).toLowerCase().includes(kw))));
@@ -439,16 +479,16 @@ function draw(refit,home){
   drawList();
 }
 function inView(){
-  if(!$("fBounds").checked||!map||!map._loaded||!$("map").offsetWidth)return CUR;
+  if(EXACT||!$("fBounds").checked||!map||!map._loaded||!$("map").offsetWidth)return CUR;
   const b=map.getBounds();
   // listings with no pin (address withheld by seller, or no location) are placed by their city's center
-  return CUR.filter(x=>{if(hasPin(x))return b.contains([x.la,x.lo]);const c=CITY_CTR[x.c+"|"+x.co];return !!c&&b.contains(c)});
+  return CUR.filter(x=>{if(hasPin(x))return b.contains([x.la,x.lo]);const c=ctr(x);return !!c&&b.contains(c)});
 }
 function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   const n=r.length.toLocaleString("en-US");
   $("mCount").textContent=`${CUR.length.toLocaleString("en-US")} matching listing${CUR.length===1?"":"s"}`;
-  $("count").textContent=r.length?`${n} listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth?" in this map area":""}`:"";
+  $("count").textContent=r.length?`${n} listing${r.length>1?"s":""}${$("fBounds").checked&&$("map").offsetWidth&&!EXACT?" in this map area":""}`:"";
   const sl=r.slice((page-1)*PER,page*PER);
   $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
   let h="";
@@ -478,7 +518,7 @@ function buildMarkers(r){
   if(layer.addLayers)layer.addLayers(ms);else ms.forEach(m=>layer.addLayer(m));
 }
 function fitTo(r){
-  const pts=r.filter(hasPin).map(x=>[x.la,x.lo]);
+  const pts=r.map(x=>hasPin(x)?[x.la,x.lo]:ctr(x)).filter(Boolean);
   if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
 }
 function mobileView(showMap){
@@ -555,7 +595,10 @@ fetch("data/listings.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   ALL=j.items.map(x=>({...x,oh:(x.oh||[]).filter(o=>d(o.end)>now).sort((a,b)=>d(a.start)-d(b.start))}));
   if(j.updated)UPD="Last updated "+new Date(j.updated).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+".";
   document.querySelectorAll(".upd").forEach(e=>e.textContent=UPD);
-  cityCenters();setup();route();draw(true,true);
+  cityCenters();setup();route();
+  const asked=["county","city","q","zip","mls"].some(k=>P.get(k));
+  draw(true,!asked);
+  if(P.get("near"))nearMe();
 }).catch(()=>{$("grid").innerHTML=`<div class="empty">Listings couldn't be loaded. Please try again later.</div>`});
 </script>
 </body>

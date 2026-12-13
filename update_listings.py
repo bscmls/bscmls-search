@@ -124,6 +124,24 @@ def extras(p):
     }
 
 
+def suggestions(items):
+    """Places and listings people can type into the start-page search box."""
+    from collections import Counter
+    cities = Counter((i["c"], i["co"]) for i in items if i["c"])
+    counties = Counter(i["co"] for i in items if i["co"])
+    zips = Counter((i["z"], i["c"]) for i in items if i["z"])
+    subs = Counter((i["sd"], i["c"]) for i in items
+                   if i["sd"] and i["sd"].strip().lower() not in ("other", "none", "n/a", "na", "unknown"))
+    return {
+        "cities": [[c, co, n] for (c, co), n in cities.most_common()],
+        "counties": [[co, n] for co, n in counties.most_common()],
+        "zips": [[z, c, n] for (z, c), n in zips.most_common()],
+        "subs": [[s, c, n] for (s, c), n in subs.most_common()],
+        # address only when the seller allows it; MLS # is always searchable
+        "listings": [[i["k"], i["mls"], i["a"] or "", i["c"]] for i in items],
+    }
+
+
 def fix_time(s):
     """Agents sometimes enter 12:00 or 1:30 as AM when they mean PM. No public open house starts
     between midnight and 7 am, so treat those hours as PM."""
@@ -206,6 +224,8 @@ def main():
     for path in glob.glob(f"{OUT}/details/*.json"):   # remove listings that are no longer active or allowed
         if os.path.basename(path)[:-5] not in keep:
             os.remove(path)
+    with open(f"{OUT}/suggest.json", "w") as f:      # search-box suggestions for the bscmls.com start page
+        json.dump(suggestions(items), f, separators=(",", ":"))
     with open(f"{OUT}/remarks.json", "w") as f:      # for the Keywords filter, loaded only when used
         json.dump(remarks, f, separators=(",", ":"))
     with open(f"{OUT}/listings.json", "w") as f:
