@@ -25,7 +25,7 @@ TZ = ZoneInfo("America/Denver")
 OUT = "data"
 
 SUMMARY = ("ListingKey,ListingId,UnparsedAddress,City,PostalCode,ListPrice,BedroomsTotal,BathroomsTotalInteger,"
-           "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,MlsStatus,DaysOnMarket,ListingContractDate,OriginalEntryTimestamp,Latitude,Longitude,"
+           "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,MlsStatus,DaysOnMarket,ListingContractDate,OriginalEntryTimestamp,ModificationTimestamp,Latitude,Longitude,"
            "ListAgentFullName,ListAgentKey,ListOfficeKey,ListOfficeName,ListOfficePhone,PhotosCount,SubdivisionName,InternetEntireListingDisplayYN,"
            "InternetAddressDisplayYN")
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
@@ -197,6 +197,7 @@ def main():
             "t": p.get("PropertyType") or "", "st": p.get("PropertySubType") or "",
             "s": p.get("StandardStatus"), "ms": p.get("MlsStatus") or p.get("StandardStatus"),"dom": p.get("DaysOnMarket") or 0,
             "ld": (p.get("ListingContractDate") or (p.get("OriginalEntryTimestamp") or "")[:10] or None),
+            "dm": (p.get("ModificationTimestamp") or "")[:10] or None,   # Days on Market in the feed is as of this date
             "la": la if show_addr else None, "lo": lo if show_addr else None,
             "ag": p.get("ListAgentFullName") or "", "of": p.get("ListOfficeName") or "",
             "ak": p.get("ListAgentKey") or "", "ap": 1 if p.get("ListAgentKey") in photos else 0,

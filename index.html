@@ -500,7 +500,9 @@ function wireInq(x){
   };
 }
 function daysListed(x){if(!x.ld)return null;const d=Math.floor((Date.now()-new Date(x.ld+"T12:00:00").getTime())/864e5);return d<0?0:d}
-function domOf(x){const d=daysListed(x);return x.dom>0?x.dom:(d==null?x.dom:d)}
+function domOf(x){   // the feed's Days on Market is frozen at the listing's last edit, so add the days since then
+  if(x.dm&&(x.s||"Active")==="Active"){const e=Math.floor((Date.now()-new Date(x.dm+"T12:00:00").getTime())/864e5);return Math.max(0,(x.dom||0)+Math.max(0,e))}
+  const d=daysListed(x);return x.dom>0?x.dom:(d==null?x.dom:d)}
 function isNew(x){const d=daysListed(x);return d!=null&&d<=7&&(x.s||"Active")==="Active"&&(!x.ms||x.ms==="Active")}
 function factsHtml(x){
   const f=[];
