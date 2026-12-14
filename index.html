@@ -473,8 +473,19 @@ function baseLayer(){
 const PER = 24;
 const PRICES=[100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1250000,1500000,2000000,3000000,5000000,10000000];
 const TYPE_NAMES={Residential:"Residential",Land:"Land",Farm:"Farm & Ranch",CommercialSale:"Commercial Sale",BusinessOpportunity:"Business Opportunity",ResidentialIncome:"Multi-Family",ResidentialLease:"Residential Lease",CommercialLease:"Commercial Lease"};
-const SUB_NAMES={SingleFamilyResidence:"Single Family",Condominium:"Condominium",Townhouse:"Townhouse",ManufacturedHome:"Manufactured Home",UnimprovedLand:"Unimproved Land",BuildingLand:"Building Land",ManufacturedOnLand:"Manufactured On Land"};
-const typeLine=x=>[TYPE_NAMES[x.t]||words(x.t||""),x.st?(SUB_NAMES[x.st]||words(x.st)):""].filter(Boolean).join(" - ");
+/* Subtype names exactly as labeled in Matrix. Keyed by "feed type|feed subtype"; an empty subtype is the part after "|". */
+const SUB_NAMES={
+  "Residential|SingleFamilyResidence":"Single Family","Residential|Condominium":"Condominium","Residential|Townhouse":"Townhouse","Residential|ManufacturedHome":"Manufactured Home",
+  "ResidentialIncome|MultiFamily":"Multiple Dwellings","ResidentialIncome|Duplex":"Duplex","ResidentialIncome|Quadruplex":"Fourplex","ResidentialIncome|Triplex":"Triplex",
+  "ResidentialIncome|Cabin":"Cabins","ResidentialIncome|":"Home w/Apartment",
+  "Farm|SingleFamilyResidence":"Land w/Residence","Farm|UnimprovedLand":"Land Only",
+  "Land|UnimprovedLand":"Vacant Land","Land|Commercial":"Commercial Land","Land|BuildingLand":"Land w/Structure","Land|ManufacturedOnLand":"Land w/Mobile Home",
+  "CommercialSale|Building":"Commercial Building","CommercialSale|Condominium":"Commercial Condo","CommercialSale|BuildingBusiness":"Business & Building",
+  "CommercialSale|Business":"Business w/Assignable Lease","CommercialSale|":"Ground Lease",
+  "CommercialLease|Office":"Office","CommercialLease|Warehouse":"Warehouse","CommercialLease|Retail":"Retail","CommercialLease|Other":"Other",
+  "CommercialLease|UnimprovedLand":"Build to Suit","CommercialLease|Land":"Land","CommercialLease|Business":"Restaurant"};
+const subName=(t,st)=>SUB_NAMES[(t||"")+"|"+(st||"")]||(st?words(st):"");
+const typeLine=x=>[TYPE_NAMES[x.t]||words(x.t||""),subName(x.t,x.st)].filter(Boolean).join(" - ");
 const $=id=>document.getElementById(id);
 /* Starting filters for Property Search (Open Houses starts with everything) */
 const DEFAULTS={};   // no starting filters: visitors arrive from the bscmls.com search box
@@ -683,7 +694,6 @@ function nearMe(){
 }
 /* ---------- property type + subtype picker (multi-select) ---------- */
 let PT_TYPES=[],PTSEL={};   // PTSEL: {type: Set of chosen subtypes}; empty = all types
-const subName=st=>st?(SUB_NAMES[st]||words(st)):"Other";
 function ptOk(x){const keys=Object.keys(PTSEL);if(!keys.length)return true;const s=PTSEL[x.t];return !!s&&s.has(x.st||"")}
 function buildPT(){
   const p=$("ptPanel"),cnt={};
@@ -691,7 +701,7 @@ function buildPT(){
   p.innerHTML=PT_TYPES.map(t=>{
     const on=!!PTSEL[t],subs=Object.entries(cnt[t].s).sort((a,b)=>b[1]-a[1]);
     return `<div class="ptg"><label class="chk ptt"><input type="checkbox" data-t="${esc(t)}" ${on?"checked":""}> ${esc(TYPE_NAMES[t]||words(t))} <small>${cnt[t].n.toLocaleString("en-US")}</small></label>
-      ${on&&subs.length>1?`<div class="pts">${subs.map(([st,n])=>`<label class="chk"><input type="checkbox" data-t="${esc(t)}" data-st="${esc(st)}" ${PTSEL[t].has(st)?"checked":""}> ${esc(subName(st))} <small>${n.toLocaleString("en-US")}</small></label>`).join("")}</div>`:""}</div>`;
+      ${on&&subs.length>1?`<div class="pts">${subs.map(([st,n])=>`<label class="chk"><input type="checkbox" data-t="${esc(t)}" data-st="${esc(st)}" ${PTSEL[t].has(st)?"checked":""}> ${esc(subName(t,st)||"Other")} <small>${n.toLocaleString("en-US")}</small></label>`).join("")}</div>`:""}</div>`;
   }).join("")+`<div class="ptf"><button type="button" class="lnk" id="ptClear">All property types</button><button type="button" class="done" id="ptDone">Done</button></div>`;
   const keys=Object.keys(PTSEL),btn=$("fTypeBtn");
   if(!keys.length)btn.textContent="All property types";
@@ -903,7 +913,7 @@ async function showDetail(k){
   if(!x){$("vDetail").innerHTML=`<button class="back" onclick="location.hash=''">‹ Back to search</button><div class="empty">This listing is no longer available.</div>`;return}
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-cache"})).json()}catch(e){}
   gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;
-  const f=det.f||{},sub=SUB_NAMES[x.st]||words(x.st||"");
+  const f=det.f||{},sub=subName(x.t,x.st);
   const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Listed on",listedOn(x)||"—"],
     ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
     ["HOA dues",det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter"):""],
