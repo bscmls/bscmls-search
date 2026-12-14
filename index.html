@@ -236,7 +236,8 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .kv div span:last-child{text-align:right;font-weight:500}
 .side{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
 .pin2{opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
-.pin2.on{opacity:1;transform:none}
+.pin2.on{opacity:1;transform:none;pointer-events:auto}
+.pin2.box{display:flex;align-items:center;justify-content:space-between;gap:12px}.pin2 .share{flex-direction:column;align-items:flex-end;gap:4px}.pin2 .shmsg{position:absolute;top:38px;right:0;white-space:nowrap}.pin2 .shmenu{top:40px}
 .pin2 .dprice{font-size:24px}.pin2 .daddr{font-size:16px;margin-top:2px}.pin2 .dcity{font-size:13.5px}
 .box{border:1px solid var(--line);border-radius:12px;padding:16px}
 .box h3{margin:0 0 10px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
@@ -513,23 +514,29 @@ function daysListed(x){if(!x.ld)return null;const d=Math.floor((Date.now()-new D
 function listedOn(x){if(!x.ld)return "";const [y,m,d]=x.ld.split("-");return `${m}/${d}/${y}`}
 function isNew(x){const d=daysListed(x);return d!=null&&d<=7&&(x.s||"Active")==="Active"&&(!x.ms||x.ms==="Active")}
 /* ---------- share a listing ---------- */
+function shareHtml(n){return `<div class="share"><button class="shbtn" id="shBtn${n}" type="button" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
+        <div class="shmenu hidden" id="shMenu${n}" role="menu"><a role="menuitem" id="shMail${n}" href="#">Email</a><button role="menuitem" type="button" id="shCopy${n}">Copy link</button></div>
+        <span class="shmsg" id="shMsg${n}" role="status"></span></div>`}
 function shareUrl(x){const u=new URL(location.href);u.search="";u.hash="#/listing/"+x.k;return u.href}
 function wireShare(x){
-  const b=$("shBtn"),m=$("shMenu"),msg=$("shMsg");if(!b)return;
   const url=shareUrl(x),title=`${x.a?addrOf(x)+", "+x.c:"MLS #"+x.mls+", "+x.c} – ${priceOf(x)}`;
-  $("shMail").href=`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(title+"\n\n"+url+"\n\nShared from the Big Sky Country MLS public property search.")}`;
-  const close=()=>{m.classList.add("hidden");b.setAttribute("aria-expanded","false")};
-  b.onclick=async e=>{
-    e.stopPropagation();
-    if(navigator.share&&matchMedia("(max-width:900px),(pointer:coarse)").matches){try{await navigator.share({title,url})}catch(_){}return}  // phones: built-in share sheet
-    const open=m.classList.toggle("hidden")===false;b.setAttribute("aria-expanded",open);
-  };
-  $("shMail").onclick=()=>close();
-  $("shCopy").onclick=async()=>{
-    try{await navigator.clipboard.writeText(url)}catch(_){const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
-    close();msg.textContent="Link copied";msg.classList.add("on");setTimeout(()=>msg.classList.remove("on"),2000);
-  };
-  document.addEventListener("click",e=>{if(!e.target.closest(".share"))close()});
+  const mail=`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(title+"\n\n"+url+"\n\nShared from the Big Sky Country MLS public property search.")}`;
+  ["","2"].forEach(n=>{
+    const b=$("shBtn"+n),m=$("shMenu"+n),msg=$("shMsg"+n);if(!b)return;
+    $("shMail"+n).href=mail;
+    const close=()=>{m.classList.add("hidden");b.setAttribute("aria-expanded","false")};
+    b.onclick=async e=>{
+      e.stopPropagation();
+      if(navigator.share&&matchMedia("(max-width:900px),(pointer:coarse)").matches){try{await navigator.share({title,url})}catch(_){}return}  // phones: built-in share sheet
+      const open=m.classList.toggle("hidden")===false;b.setAttribute("aria-expanded",open);
+    };
+    $("shMail"+n).onclick=()=>close();
+    $("shCopy"+n).onclick=async()=>{
+      try{await navigator.clipboard.writeText(url)}catch(_){const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+      close();msg.textContent="Link copied";msg.classList.add("on");setTimeout(()=>msg.classList.remove("on"),2000);
+    };
+    document.addEventListener("click",e=>{if(!b.parentNode.contains(e.target))close()});
+  });
 }
 function factsHtml(x){
   const f=[];
@@ -843,9 +850,7 @@ async function showDetail(k){
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
   $("vDetail").innerHTML=`
     <div class="dbar"><button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
-      <div class="share"><button class="shbtn" id="shBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
-        <div class="shmenu hidden" id="shMenu" role="menu"><a role="menuitem" id="shMail" href="#">Email</a><button role="menuitem" type="button" id="shCopy">Copy link</button></div>
-        <span class="shmsg" id="shMsg" role="status"></span></div></div>
+      ${shareHtml("")}</div>
     <div class="gal">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
       ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
@@ -875,7 +880,7 @@ async function showDetail(k){
         <div class="agent">${avatar(x,"l")}<div class="nm">${esc(x.ag||"")}</div></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
         ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
-      <div class="box pin2" id="pin2" aria-hidden="true"><div class="dprice">${priceOf(x)}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div></div>
+      <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div></div>${shareHtml("2")}</div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);
