@@ -517,7 +517,7 @@ function isNew(x){const d=daysListed(x);return d!=null&&d<=7&&(x.s||"Active")===
 function shareHtml(n){return `<div class="share"><button class="shbtn" id="shBtn${n}" type="button" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
         <div class="shmenu hidden" id="shMenu${n}" role="menu"><a role="menuitem" id="shMail${n}" href="#">Email</a><button role="menuitem" type="button" id="shCopy${n}">Copy link</button></div>
         <span class="shmsg" id="shMsg${n}" role="status"></span></div>`}
-function shareUrl(x){const u=new URL(location.href);u.search="";u.hash="#/listing/"+x.k;return u.href}
+function shareUrl(x){const u=new URL(location.href);u.search="";u.hash="#/listing/"+x.mls;return u.href}
 function wireShare(x){
   const url=shareUrl(x),title=`${x.a?addrOf(x)+", "+x.c:"MLS #"+x.mls+", "+x.c} – ${priceOf(x)}`;
   const mail=`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(title+"\n\n"+url+"\n\nShared from the Big Sky Country MLS public property search.")}`;
@@ -603,7 +603,7 @@ function setup(){
 function pickSuggestion(it){
   const set=(id,v)=>{$(id).value=v};
   if(it.kind==="near"){$("fKw").value="";nearMe();return}
-  if(it.kind==="listing"){set("fKw",it.mls);page=1;draw(true);location.hash="#/listing/"+it.key;return}
+  if(it.kind==="listing"){set("fKw",it.mls);page=1;draw(true);location.hash="#/listing/"+it.mls;return}
   ["fCounty","fCity"].forEach(id=>set(id,""));fillCities();
   if(it.kind==="city"){if(it.county){set("fCounty",it.county);fillCities()}set("fCity",it.city);set("fKw","")}
   else if(it.kind==="county"){set("fCounty",it.county);fillCities();set("fKw","")}
@@ -727,7 +727,7 @@ function filtered(){
 function card(x){
   const dt=$("fOh").checked&&$("fDate").value, o=(dt&&x.oh.find(q=>dayKey(q.start)===dt))||x.oh[0];
   const more=new Set(x.oh.map(q=>dayKey(q.start))).size-1;
-  return `<a class="card" data-k="${x.k}" href="#/listing/${x.k}">
+  return `<a class="card" data-k="${x.k}" href="#/listing/${x.mls}">
     <div class="ph">${img(photo(x.k,1),x.a||"Listing photo")}
       ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}${more>0?`<small>+${more} more date${more>1?"s":""}</small>`:""}</div>`:""}
       ${(x.ms&&x.ms!=="Active")?`<div class="tag">${esc(statusName(x.ms))}</div>`:isNew(x)?`<div class="tag">New</div>`:""}</div>
@@ -798,7 +798,7 @@ function buildMarkers(r){
   layer.clearLayers();markers={};
   const ms=r.filter(hasPin).map(x=>{     // no map pin when the seller withheld the address
     const m=L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin${x.oh.length?" oh":""}">${pinOf(x)}</span>`,iconSize:null})})
-     .bindPopup(`<div class="pop"><div class="p">${priceOf(x)}</div>${leaseNote(x)}<div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.k}">View details ›</a></div>`);
+     .bindPopup(`<div class="pop"><div class="p">${priceOf(x)}</div>${leaseNote(x)}<div style="color:#A8781E;font-weight:600;font-size:12px">${esc(typeLine(x))}</div><div>${addrOf(x)}, ${esc(x.c)}</div><div>${factsHtml(x).replace(/<\/?span>/g," ")}</div><div style="font-size:11px;color:#5F6E84;margin:4px 0">Courtesy of ${courtesy(x)}</div><a href="#/listing/${x.mls}">View details ›</a></div>`);
     markers[x.k]=m;return m;
   });
   MS=ms;
@@ -838,7 +838,8 @@ function mapView(on){   // List (default) or Map + list
 
 /* ---------- detail ---------- */
 async function showDetail(k){
-  const x=ALL.find(y=>y.k===k);
+  const x=ALL.find(y=>y.k===k)||ALL.find(y=>String(y.mls)===k);   // links use the MLS #; older links used the internal key
+  if(x)k=x.k;
   if(!x){$("vDetail").innerHTML=`<button class="back" onclick="location.hash=''">‹ Back to search</button><div class="empty">This listing is no longer available.</div>`;return}
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-cache"})).json()}catch(e){}
   gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;

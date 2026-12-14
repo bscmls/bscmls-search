@@ -19,7 +19,7 @@
     else if (it.kind === "county") p.set("county", it.county);
     else if (it.kind === "zip") p.set("zip", it.zip);
     else if (it.kind === "sub") { p.set("q", it.name); if (it.city) p.set("city", it.city); }
-    else if (it.kind === "listing") return "?mls=" + encodeURIComponent(it.mls) + "#/listing/" + encodeURIComponent(it.key);
+    else if (it.kind === "listing") return "?mls=" + encodeURIComponent(it.mls) + "#/listing/" + encodeURIComponent(it.mls);
     else if (it.kind === "text") p.set("q", it.text);
     return "?" + p.toString();
   }
