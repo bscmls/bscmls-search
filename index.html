@@ -48,11 +48,11 @@ button,input,select{font:inherit}
 .burger[aria-expanded=true] span:nth-child(3){transform:translateY(-10.5px) rotate(-45deg)}
 .top{position:relative}
 .mnav{display:none}
-@media (max-width:900px){
+@media (max-width:1300px){   /* hamburger menu once the header links would crowd the logo */
   .top .in{grid-template-columns:1fr auto;justify-items:start;height:64px;padding:0 10px 0 16px;gap:8px}
   .top .nav{display:none}.logo img{width:132px}.burger{display:flex}
   .mnav{display:block;position:absolute;z-index:3000;left:0;right:0;top:100%;background:#fff;box-shadow:0 14px 28px rgba(27,44,74,.25);max-height:0;overflow:hidden;transition:max-height .3s ease}
-  .mnav.open{max-height:420px}
+  .mnav.open{max-height:480px}
   .mnav a{display:block;padding:16px 20px;border-bottom:1px solid #E3E8EF;color:var(--navy);font-weight:500;font-size:16px;text-decoration:none}
   .mnav a:last-child{border-bottom:0}.mnav a.on{color:var(--gold);font-weight:600}
 }
@@ -360,6 +360,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
     <a class="ext" href="https://bscmls.com/">BSCMLS.com</a>
     <a href="https://bscmls.com/members?sort_by=first_name&amp;sort_order=asc">Find an Agent</a>
     <a href="https://bscmls.com/market-analytics">Market Stats</a>
+    <a href="https://bscmls.com/service-area">Service Area</a>
   </nav>
   <a class="logo" href="https://bscmls.com/" aria-label="Big Sky Country MLS home"><img src="logo-white.png" alt="Big Sky Country MLS"></a>
   <nav class="nav right" aria-label="Search">
@@ -373,6 +374,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   <a href="./open-houses/">Open Houses</a>
   <a href="https://bscmls.com/members?sort_by=first_name&amp;sort_order=asc">Find an Agent</a>
   <a href="https://bscmls.com/market-analytics">Market Stats</a>
+  <a href="https://bscmls.com/service-area">Service Area</a>
   <a href="https://bscmls.com/">BSCMLS.com</a>
 </nav></header>
 <!-- SEARCH VIEW -->
