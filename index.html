@@ -426,13 +426,18 @@ function addBase(m){
   if(!ESRI_KEY)return r;
   setTimeout(()=>loadVec().then(()=>{
     if(!m._loaded||!m._container||!m._container.isConnected)return;
-    let v,done=false;
+    let v,done=false,t0=Date.now();
     const giveUp=()=>{if(done)return;done=true;try{m.removeLayer(v)}catch(e){}};
     v=L.esri.Vector.vectorBasemapLayer(ESRI_STYLE,{token:ESRI_KEY,worldview:"unitedStatesOfAmerica"});
     v.on("load-error",giveUp);
-    v.on("ready",()=>{try{v._maplibreGL.on("styleLoaded",()=>{try{v._maplibreGL.getMaplibreMap().once("idle",()=>{if(done)return;done=true;m.removeLayer(r)})}catch(e){giveUp()}})}catch(e){giveUp()}});
     v.addTo(m);
-    setTimeout(giveUp,15000);
+    const chk=setInterval(()=>{
+      if(done){clearInterval(chk);return}
+      let g=null;try{g=v._maplibreGL&&v._maplibreGL.getMaplibreMap()}catch(e){}
+      const age=Date.now()-t0;
+      if(g&&g.loaded&&g.loaded()){done=true;clearInterval(chk);m.removeLayer(r);return}
+      if((!g&&age>20000)||age>60000){clearInterval(chk);giveUp()}
+    },500);
   }).catch(()=>{}),0);
   return r;
 }
