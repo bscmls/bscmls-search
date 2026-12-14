@@ -311,10 +311,11 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 #flyer .fh{display:flex;align-items:center;justify-content:space-between;background:#1B2C4A;color:#fff;padding:9px 14px;border-radius:6px}
 #flyer .fh img{height:34px;width:auto}
 #flyer .fh span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#E2AE4C;font-weight:600}
-#flyer .fp1{margin-top:8px;height:3.05in;border-radius:6px;overflow:hidden;background:#E8EEF6}
+#flyer .fgal{display:grid;grid-template-columns:5.11in 1fr;gap:6px;margin-top:8px;height:3.41in}
+#flyer .fgal.one{grid-template-columns:1fr}
+#flyer .fp1,#flyer .fps div{border-radius:6px;overflow:hidden;background:#E8EEF6;min-height:0}
+#flyer .fps{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-height:0}
 #flyer .fp1 img,#flyer .fps img{width:100%;height:100%;object-fit:cover;display:block}
-#flyer .fps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-#flyer .fps div{height:1.05in;border-radius:5px;overflow:hidden;background:#E8EEF6}
 #flyer .fprice{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
 #flyer .fprice b{font-size:25px;color:#1B2C4A}
 #flyer .fprice .st{font-size:11px;font-weight:700;color:#fff;background:#A8781E;border-radius:4px;padding:3px 8px}
@@ -966,7 +967,7 @@ async function makeFlyer(x,det,facts){
   const btn=$("flyBtn");if(btn.disabled)return;btn.disabled=true;const lbl=btn.lastChild.textContent;btn.lastChild.textContent="Preparing…";
   let fl=$("flyer");if(fl)fl.remove();
   fl=document.createElement("div");fl.id="flyer";fl.className="measure";document.body.appendChild(fl);
-  const st=statusName(x.ms||"Active"),pics=[1,2,3,4].filter(i=>i<=gal.n).map(i=>photo(x.k,i));
+  const st=statusName(x.ms||"Active"),pics=[1,2,3].filter(i=>i<=gal.n).map(i=>photo(x.k,i));
   const pimg=src=>src?`<img src="${src}" alt="" onerror="this.remove()">`:"";
   const stats=[
     !isLand(x)&&x.bd!=null?[x.bd,"Beds"]:null, !isLand(x)&&x.ba!=null?[x.ba,"Baths"]:null,
@@ -980,8 +981,8 @@ async function makeFlyer(x,det,facts){
     const t=n>=rem.length?rem:rem.slice(0,n).replace(/\s+\S*$/,"")+"…";
     fl.innerHTML=`
     <div class="fh"><img src="logo-white.png" alt="Big Sky Country MLS"><span>${isLease(x)?"For lease":"For sale"}</span></div>
-    <div class="fp1">${pimg(pics[0])}</div>
-    ${pics.length>1?`<div class="fps">${[1,2,3].map(i=>`<div>${pimg(pics[i])}</div>`).join("")}</div>`:""}
+    <div class="fgal${pics.length>1?"":" one"}"><div class="fp1">${pimg(pics[0])}</div>
+    ${pics.length>1?`<div class="fps">${[1,2].map(i=>`<div>${pimg(pics[i])}</div>`).join("")}</div>`:""}</div>
     <div class="fprice"><b>${priceOf(x)}</b>${st!=="Active"?`<span class="st">${esc(st)}</span>`:""}</div>${leaseNote(x)?`<div class="fln">Lease rate – contact agent for terms</div>`:""}
     <div class="faddr">${addrOf(x)}</div><div class="fcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
     <div class="ftype">${esc(typeLine(x))}</div>
