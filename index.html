@@ -12,9 +12,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
-<!-- Esri vector maps: labels are drawn by the browser, so they stay sharp at any screen size -->
-<script src="https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.19/dist/esri-leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/esri-leaflet-vector@5.0.0/dist/esri-leaflet-vector.js"></script>
 <script src="suggest.js"></script>
 <style>
 :root{--navy:#1B2C4A;--gold:#E2AE4C;--line:#C4C9D0;--soft:#EEF2F7;--muted:#5F6E84;--text:#1F2E4D}
@@ -407,19 +404,7 @@ const TS_SITEKEY = "0x4AAAAAAGtSa7c_GeHd-OZ0";
 /* Street map (roads, highways and towns clearly labeled). Paste the ArcGIS Location Platform API key here.
    With no key, the page falls back to the basic OpenStreetMap map. */
 const ESRI_KEY = "AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH";
-const ESRI_STYLE = "arcgis/streets";
-// Sharp vector map when available; if it can't load in ~6 seconds, fall back to the picture tiles
-function addBase(m){
-  let done=false;const fallback=()=>{if(done)return;done=true;try{if(v)m.removeLayer(v)}catch(_){}baseLayer().addTo(m)};
-  let v=null;
-  try{
-    if(!(ESRI_KEY&&window.L&&L.esri&&L.esri.Vector))throw 0;
-    v=L.esri.Vector.vectorBasemapLayer(ESRI_STYLE,{token:ESRI_KEY,worldview:"unitedStatesOfAmerica"});
-    v.on("styleLoaded",()=>{done=true});
-    v.addTo(m);
-    setTimeout(fallback,6000);
-  }catch(_){fallback()}
-}
+const ESRI_STYLE = "arcgis/navigation";
 function baseLayer(){
   if(ESRI_KEY) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/${ESRI_STYLE}/static/tile/{z}/{y}/{x}?token=${ESRI_KEY}&worldview=unitedStatesOfAmerica`,
     {tileSize:512,zoomOffset:-1,maxZoom:19,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, TomTom, Garmin, USGS, &copy; OpenStreetMap contributors'});
@@ -803,7 +788,7 @@ function pinMode(){
 }
 function initMap(){
   map=L.map("map",{scrollWheelZoom:true,zoomControl:true}).setView([45.9,-111.6],8);
-  addBase(map);
+  baseLayer().addTo(map);
   plainLayer=L.layerGroup();
   clusterLayer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):plainLayer;
   layer=clusterLayer;layer.addTo(map);
@@ -915,7 +900,7 @@ async function showDetail(k){
   }
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],16);
-    addBase(dmap);
+    baseLayer().addTo(dmap);
     L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${pinOf(x)}</span>`,iconSize:null})}).addTo(dmap)}
 }
 /* public remarks start trimmed to about 500 characters, cut at a word break */
