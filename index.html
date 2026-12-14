@@ -500,9 +500,7 @@ function wireInq(x){
   };
 }
 function daysListed(x){if(!x.ld)return null;const d=Math.floor((Date.now()-new Date(x.ld+"T12:00:00").getTime())/864e5);return d<0?0:d}
-function domOf(x){   // the feed's Days on Market is frozen at the listing's last edit, so add the days since then
-  if(x.dm&&(x.s||"Active")==="Active"){const e=Math.floor((Date.now()-new Date(x.dm+"T12:00:00").getTime())/864e5);return Math.max(0,(x.dom||0)+Math.max(0,e))}
-  const d=daysListed(x);return x.dom>0?x.dom:(d==null?x.dom:d)}
+function listedOn(x){if(!x.ld)return "";const [y,m,d]=x.ld.split("-");return `${m}/${d}/${y}`}
 function isNew(x){const d=daysListed(x);return d!=null&&d<=7&&(x.s||"Active")==="Active"&&(!x.ms||x.ms==="Active")}
 function factsHtml(x){
   const f=[];
@@ -656,7 +654,7 @@ function moreState(){
 function moreOk(x,M,today){
   if(M.stOff.length&&M.stOff.includes(statusName(x.ms||"Active")))return false;
   if(M.nc&&!x.nc)return false;if(M.rd&&!x.rd)return false;if(M.vt&&!x.vt)return false;
-  if(M.days&&domOf(x)>M.days)return false;
+  if(M.days){const d=daysListed(x);if(d==null||d>M.days)return false}
   if(M.pc&&!(x.pcd&&(today-new Date(x.pcd+"T12:00:00"))/864e5<=M.pc))return false;
   if(M.sr==="no"&&x.sr)return false;if(M.sr==="only"&&!x.sr)return false;
   if(M.sfMin&&!(x.sf>=M.sfMin))return false;if(M.sfMax&&!(x.sf&&x.sf<=M.sfMax))return false;
@@ -687,7 +685,7 @@ function filtered(){
   const nextOh=x=>x.oh.length?d(x.oh[0].start):new Date(8.64e15);
   if(s==="plo")r.sort((a,b)=>a.p-b.p);else if(s==="phi")r.sort((a,b)=>b.p-a.p);
   else if(s==="oh")r.sort((a,b)=>(nextOh(a)-nextOh(b))||(a.p-b.p));   // soonest open house, then lowest price
-  else r.sort((a,b)=>((b.ld||"")<(a.ld||"")?-1:(b.ld||"")>(a.ld||"")?1:domOf(a)-domOf(b)));
+  else r.sort((a,b)=>((b.ld||"")<(a.ld||"")?-1:(b.ld||"")>(a.ld||"")?1:0));
   return r;
 }
 function card(x){
@@ -809,7 +807,7 @@ async function showDetail(k){
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-cache"})).json()}catch(e){}
   gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;
   const f=det.f||{},sub=SUB_NAMES[x.st]||words(x.st||"");
-  const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Days on market",domOf(x)],
+  const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Listed on",listedOn(x)||"—"],
     ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
     ["HOA dues",det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter"):""],
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
@@ -831,7 +829,7 @@ async function showDetail(k){
         ${x.sf&&!isLand(x)?`<div class="stat"><b>${x.sf.toLocaleString("en-US")}</b><span>Sq ft</span></div>`:""}
         ${x.ac?`<div class="stat"><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b><span>Acres</span></div>`:""}
         ${(det.yb||x.yb)?`<div class="stat"><b>${esc(String(det.yb||x.yb))}</b><span>Year built</span></div>`:""}
-        <div class="stat"><b>${domOf(x)}</b><span>Days on market</span></div>
+        ${x.ld?`<div class="stat"><b>${listedOn(x)}</b><span>Listed on</span></div>`:""}
       </div>
       ${det.r?`<h2 class="sec sech">About this property${det.r.length>REM_LIMIT?`<button class="morebtn" id="remBtn" type="button" aria-expanded="false" aria-controls="remTxt">Show more ▾</button>`:""}</h2><div class="remarks" id="remTxt">${remHtml(det.r,false)}</div>`:""}
       <h2 class="sec">Property facts</h2><div class="kv">${facts.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>
