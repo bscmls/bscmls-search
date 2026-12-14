@@ -62,7 +62,9 @@ body.app .foot{display:none}
 #vSearch{flex:1;min-height:0;display:flex;flex-direction:column}
 .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid #DCE3EC;background:#fff}
 .fbar input[type=text],.fbar select{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);padding:0 10px}
-.fbar .kw{position:relative;flex:1 1 240px;min-width:200px}.fbar .kw input{width:100%}
+.fbar .kw{position:relative;flex:1 1 240px;min-width:200px}.fbar .kw input{width:100%;padding-right:34px}
+.kwx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:#5F6E84;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.kwx:hover{background:#E8EEF6;color:var(--navy)}.kwx[hidden]{display:none}
 .sg{position:absolute;z-index:1500;left:0;right:0;top:calc(100% + 4px);min-width:320px;background:#fff;border:1px solid #DCE3EC;border-radius:10px;box-shadow:0 10px 26px rgba(27,44,74,.2);max-height:360px;overflow:auto;padding:5px 0}
 .sgi{display:flex;gap:11px;align-items:center;padding:8px 14px;cursor:pointer}.sgi:hover,.sgi.on{background:var(--soft)}
 .sgi b{display:block;font-weight:600;font-size:14px}.sgi small{display:block;font-size:12px;color:var(--muted)}
@@ -307,7 +309,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 <!-- SEARCH VIEW -->
 <div id="vSearch">
   <div class="fbar">
-    <div class="kw"><input type="text" id="fKw" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"></div>
+    <div class="kw"><input type="text" id="fKw" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
     <select id="fCounty" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" aria-label="City"><option value="">All cities</option></select>
     <div class="ptwrap"><button type="button" class="selbtn" id="fTypeBtn" aria-haspopup="true" aria-expanded="false">All property types</button><div class="ptpanel" id="ptPanel" hidden></div></div>
@@ -547,7 +549,11 @@ function setup(){
   const ids=["fCounty","fCity","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
-  let t;$("fKw").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
+  let t;$("fKw").addEventListener("input",()=>{$("kwx").hidden=!$("fKw").value;clearTimeout(t);t=setTimeout(()=>{page=1;draw(true)},250)});
+  $("kwx").hidden=!$("fKw").value;
+  $("kwx").onclick=()=>{const k=$("fKw");k.value="";$("kwx").hidden=true;
+    const u=new URL(location.href);["q","zip","mls"].forEach(n=>u.searchParams.delete(n));history.replaceState(null,"",u.pathname+u.search+u.hash);
+    k.dispatchEvent(new Event("input"));k.focus()};
   $("reset").onclick=()=>{ids.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(id!=="fSort")e.value=""});$("fKw").value="";$("fSort").value="new";clearMore();PTSEL={};buildPT();applyDefaults();page=1;draw(true,true)};
   $("burger").onclick=()=>{const o=$("mnav").classList.toggle("open");$("burger").setAttribute("aria-expanded",o)};
   document.addEventListener("click",e=>{if($("mnav").classList.contains("open")&&!e.target.closest(".top")){$("mnav").classList.remove("open");$("burger").setAttribute("aria-expanded","false")}});
@@ -660,6 +666,7 @@ function moreOk(x,M,today){
   return true;
 }
 function filtered(){
+  $("kwx").hidden=!$("fKw").value;
   const kw=$("fKw").value.trim().toLowerCase(),c=$("fCity").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
         bd=+$("fBeds").value||0,ba=+$("fBaths").value||0,oh=$("fOh").checked,dt=$("fDate").value,s=$("fSort").value;
   $("fDate").classList.toggle("hidden",!oh);
