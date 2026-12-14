@@ -410,38 +410,6 @@ function baseLayer(){
     {tileSize:512,zoomOffset:-1,maxZoom:19,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, TomTom, Garmin, USGS, &copy; OpenStreetMap contributors'});
   return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"});
 }
-/* Sharp-label upgrade. The picture-tile map above always loads first. The sharp map's code is fetched
-   only after that, and the picture map is removed only once the sharp map has fully drawn. If anything
-   fails (old browser, no WebGL, Esri down, key problem), the picture map simply stays. Listings never wait on it. */
-const SHARP_MAP=false; /* sharp-label map switched off: it froze the page */
-let VEC_P=null;
-function loadVec(){
-  if(VEC_P)return VEC_P;
-  const add=src=>new Promise((ok,no)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
-  VEC_P=add("https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.19/dist/esri-leaflet.js")
-    .then(()=>add("https://cdn.jsdelivr.net/npm/esri-leaflet-vector@5.0.0/dist/esri-leaflet-vector.js"));
-  return VEC_P;
-}
-function addBase(m){
-  const r=baseLayer().addTo(m);
-  if(!ESRI_KEY||!SHARP_MAP)return r;
-  setTimeout(()=>loadVec().then(()=>{
-    if(!m._loaded||!m._container||!m._container.isConnected)return;
-    let v,done=false,t0=Date.now();
-    const giveUp=()=>{if(done)return;done=true;try{m.removeLayer(v)}catch(e){}};
-    v=L.esri.Vector.vectorBasemapLayer(ESRI_STYLE,{token:ESRI_KEY,worldview:"unitedStatesOfAmerica"});
-    v.on("load-error",giveUp);
-    v.addTo(m);
-    const chk=setInterval(()=>{
-      if(done){clearInterval(chk);return}
-      let g=null;try{g=v._maplibreGL&&v._maplibreGL.getMaplibreMap()}catch(e){}
-      const age=Date.now()-t0;
-      if(g&&g.loaded&&g.loaded()){done=true;clearInterval(chk);m.removeLayer(r);return}
-      if((!g&&age>20000)||age>60000){clearInterval(chk);giveUp()}
-    },500);
-  }).catch(()=>{}),0);
-  return r;
-}
 const PER = 24;
 const PRICES=[100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1250000,1500000,2000000,3000000,5000000,10000000];
 const TYPE_NAMES={Residential:"Residential",Land:"Land",Farm:"Farm & Ranch",CommercialSale:"Commercial Sale",BusinessOpportunity:"Business Opportunity",ResidentialIncome:"Multi-Family",ResidentialLease:"Residential Lease",CommercialLease:"Commercial Lease"};
@@ -820,7 +788,7 @@ function pinMode(){
 }
 function initMap(){
   map=L.map("map",{scrollWheelZoom:true,zoomControl:true}).setView([45.9,-111.6],8);
-  addBase(map);
+  baseLayer().addTo(map);
   plainLayer=L.layerGroup();
   clusterLayer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):plainLayer;
   layer=clusterLayer;layer.addTo(map);
@@ -932,7 +900,7 @@ async function showDetail(k){
   }
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],16);
-    addBase(dmap);
+    baseLayer().addTo(dmap);
     L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${pinOf(x)}</span>`,iconSize:null})}).addTo(dmap)}
 }
 /* public remarks start trimmed to about 500 characters, cut at a word break */
