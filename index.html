@@ -316,7 +316,14 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 #flyer .fp1,#flyer .fps div{border-radius:6px;overflow:hidden;background:#E8EEF6;min-height:0}
 #flyer .fps{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-height:0}
 #flyer .fp1 img,#flyer .fps img{width:100%;height:100%;object-fit:cover;display:block}
-#flyer .fprice{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+#flyer .fmid{display:grid;grid-template-columns:2.55in 1fr;gap:14px;margin-top:8px}
+#flyer .fmid.nomap{grid-template-columns:1fr}
+#flyer .fmap{position:relative;height:1.8in;overflow:hidden;border-radius:6px;background:#E8EEF6}
+#flyer .fmap img{position:absolute;width:512px;height:512px;max-width:none}
+#flyer .fmap .fpin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);background:#1B2C4A;color:#fff;font:600 11px Lexend,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#flyer .fmap .fattr{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.8);font-size:6.5px;padding:1px 4px;color:#5F6E84}
+#flyer .flist{margin-top:7px;font-size:12px;line-height:1.55}
+#flyer .fprice{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 #flyer .fprice b{font-size:25px;color:#1B2C4A}
 #flyer .fprice .st{font-size:11px;font-weight:700;color:#fff;background:#A8781E;border-radius:4px;padding:3px 8px}
 #flyer .fln{font-size:10.5px;color:#5F6E84}
@@ -962,6 +969,17 @@ function remHtml(t,open){
   return open?esc(t)+' <a href="#" class="seemore">See less</a>':esc(shortRemarks(t))+' <a href="#" class="seemore">See more</a>';
 }
 
+
+/* small static street map for the flyer, built from the same Esri map pictures the site uses */
+function flyMap(x){
+  if(!x.a||x.la==null||x.lo==null||!ESRI_KEY)return "";
+  const L2=15,W=481,H=173,ws=512*2**L2;   // Esri level 15 = the listing page's zoom 16
+  const px=(x.lo+180)/360*ws, s=Math.sin(x.la*Math.PI/180), py=(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*ws;
+  const x0=px-W/2,y0=py-H/2,tiles=[];
+  for(let c=Math.floor(x0/512);c<=Math.floor((x0+W)/512);c++)for(let r=Math.floor(y0/512);r<=Math.floor((y0+H)/512);r++)
+    tiles.push(`<img alt="" src="https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/${ESRI_STYLE}/static/tile/${L2}/${r}/${c}?token=${ESRI_KEY}&worldview=unitedStatesOfAmerica" style="left:${Math.round(c*512-x0)}px;top:${Math.round(r*512-y0)}px" onerror="this.remove()">`);
+  return `<div class="fmap">${tiles.join("")}<span class="fpin">${pinOf(x)}</span><span class="fattr">Powered by Esri</span></div>`;
+}
 /* ---------- one-page flyer (browser print -> Save as PDF) ---------- */
 async function makeFlyer(x,det,facts){
   const btn=$("flyBtn");if(btn.disabled)return;btn.disabled=true;const lbl=btn.lastChild.textContent;btn.lastChild.textContent="Preparing…";
@@ -974,6 +992,7 @@ async function makeFlyer(x,det,facts){
     x.sf&&!isLand(x)?[x.sf.toLocaleString("en-US"),"Sq ft"]:null,
     x.ac?[(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2}),"Acres"]:null,
     (det.yb||x.yb)?[det.yb||x.yb,"Year built"]:null].filter(Boolean);
+  const mapH=flyMap(x);
   const kv=facts.filter(r=>r[0]!=="Listed on"||r[1]!=="—").slice(0,12);
   const rem=det.r||"";
   const url=shareUrl(x).replace(/^https?:\/\//,"");
@@ -983,10 +1002,12 @@ async function makeFlyer(x,det,facts){
     <div class="fh"><img src="logo-white.png" alt="Big Sky Country MLS"><span>${isLease(x)?"For lease":"For sale"}</span></div>
     <div class="fgal${pics.length>1?"":" one"}"><div class="fp1">${pimg(pics[0])}</div>
     ${pics.length>1?`<div class="fps">${[1,2].map(i=>`<div>${pimg(pics[i])}</div>`).join("")}</div>`:""}</div>
-    <div class="fprice"><b>${priceOf(x)}</b>${st!=="Active"?`<span class="st">${esc(st)}</span>`:""}</div>${leaseNote(x)?`<div class="fln">Lease rate – contact agent for terms</div>`:""}
-    <div class="faddr">${addrOf(x)}</div><div class="fcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
-    <div class="ftype">${esc(typeLine(x))}</div>
-    ${stats.length?`<div class="fstats">${stats.map(([a,b])=>`<div><b>${esc(String(a))}</b><span>${b}</span></div>`).join("")}</div>`:""}
+    <div class="fmid${mapH?"":" nomap"}"><div>
+      <div class="fprice"><b>${priceOf(x)}</b>${st!=="Active"?`<span class="st">${esc(st)}</span>`:""}</div>${leaseNote(x)?`<div class="fln">Lease rate – contact agent for terms</div>`:""}
+      <div class="faddr">${addrOf(x)}</div><div class="fcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
+      <div class="ftype">${esc(typeLine(x))}</div>
+      ${stats.length?`<div class="flist">${stats.map(([a,b])=>`<div>${b}: ${esc(String(a))}</div>`).join("")}</div>`:""}
+    </div>${mapH}</div>
     <div class="fcols">
       <div>${t?`<h4>About this property</h4><div class="frem">${esc(t)}</div>`:""}</div>
       <div><h4>Property facts</h4><div class="fkv">${kv.map(([a,b])=>`<div><span>${a}</span><span>${esc(String(b))}</span></div>`).join("")}</div>
