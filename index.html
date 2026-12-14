@@ -404,7 +404,7 @@ const TS_SITEKEY = "0x4AAAAAAGtSa7c_GeHd-OZ0";
 /* Street map (roads, highways and towns clearly labeled). Paste the ArcGIS Location Platform API key here.
    With no key, the page falls back to the basic OpenStreetMap map. */
 const ESRI_KEY = "AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH";
-const ESRI_STYLE = "arcgis/navigation";
+const ESRI_STYLE = "arcgis/streets";
 function baseLayer(){
   if(ESRI_KEY) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/${ESRI_STYLE}/static/tile/{z}/{y}/{x}?token=${ESRI_KEY}&worldview=unitedStatesOfAmerica`,
     {tileSize:512,zoomOffset:-1,maxZoom:19,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, TomTom, Garmin, USGS, &copy; OpenStreetMap contributors'});
