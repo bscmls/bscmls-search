@@ -283,6 +283,16 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   .vtog{justify-self:stretch;min-width:0}.vtog .count{margin-left:auto;white-space:nowrap}
   .ohgrp{flex-wrap:nowrap;justify-self:end;min-width:0}.ohgrp select{max-width:150px;padding:0 6px}
 }
+
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.dbar .back{margin-bottom:0}
+.share{position:relative;display:flex;align-items:center;gap:10px;flex-direction:row-reverse}
+.shbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:12px;cursor:pointer}
+.shbtn:hover{background:#E8EEF6}
+.shmenu{position:absolute;right:0;top:40px;z-index:50;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(27,44,74,.18);padding:6px;display:flex;flex-direction:column}
+.shmenu.hidden{display:none}
+.shmenu a,.shmenu button{display:block;text-align:left;padding:9px 12px;border:0;border-radius:6px;background:none;color:var(--navy);font:inherit;font-size:13px;font-weight:500;text-decoration:none;cursor:pointer}
+.shmenu a:hover,.shmenu button:hover{background:#E8EEF6}
+.shmsg{font-size:12px;color:var(--navy);opacity:0;transition:opacity .2s}.shmsg.on{opacity:1}
 </style>
 </head>
 <body class="app">
@@ -502,6 +512,25 @@ function wireInq(x){
 function daysListed(x){if(!x.ld)return null;const d=Math.floor((Date.now()-new Date(x.ld+"T12:00:00").getTime())/864e5);return d<0?0:d}
 function listedOn(x){if(!x.ld)return "";const [y,m,d]=x.ld.split("-");return `${m}/${d}/${y}`}
 function isNew(x){const d=daysListed(x);return d!=null&&d<=7&&(x.s||"Active")==="Active"&&(!x.ms||x.ms==="Active")}
+/* ---------- share a listing ---------- */
+function shareUrl(x){const u=new URL(location.href);u.search="";u.hash="#/listing/"+x.k;return u.href}
+function wireShare(x){
+  const b=$("shBtn"),m=$("shMenu"),msg=$("shMsg");if(!b)return;
+  const url=shareUrl(x),title=`${x.a?addrOf(x)+", "+x.c:"MLS #"+x.mls+", "+x.c} – ${priceOf(x)}`;
+  $("shMail").href=`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(title+"\n\n"+url+"\n\nShared from the Big Sky Country MLS public property search.")}`;
+  const close=()=>{m.classList.add("hidden");b.setAttribute("aria-expanded","false")};
+  b.onclick=async e=>{
+    e.stopPropagation();
+    if(navigator.share&&matchMedia("(max-width:900px),(pointer:coarse)").matches){try{await navigator.share({title,url})}catch(_){}return}  // phones: built-in share sheet
+    const open=m.classList.toggle("hidden")===false;b.setAttribute("aria-expanded",open);
+  };
+  $("shMail").onclick=()=>close();
+  $("shCopy").onclick=async()=>{
+    try{await navigator.clipboard.writeText(url)}catch(_){const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+    close();msg.textContent="Link copied";msg.classList.add("on");setTimeout(()=>msg.classList.remove("on"),2000);
+  };
+  document.addEventListener("click",e=>{if(!e.target.closest(".share"))close()});
+}
 function factsHtml(x){
   const f=[];
   if(!isLand(x)){if(x.bd!=null)f.push(`<span><b>${x.bd}</b> bd</span>`);if(x.ba!=null)f.push(`<span><b>${x.ba}</b> ba</span>`);}
@@ -813,7 +842,10 @@ async function showDetail(k){
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
   $("vDetail").innerHTML=`
-    <button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
+    <div class="dbar"><button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
+      <div class="share"><button class="shbtn" id="shBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
+        <div class="shmenu hidden" id="shMenu" role="menu"><a role="menuitem" id="shMail" href="#">Email</a><button role="menuitem" type="button" id="shCopy">Copy link</button></div>
+        <span class="shmsg" id="shMsg" role="status"></span></div></div>
     <div class="gal">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
       ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
@@ -847,6 +879,7 @@ async function showDetail(k){
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);
+  wireShare(x);
   // once the price/address scroll out of view, show them under the agent box
   const pin2=$("pin2"),dp=document.querySelector("#vDetail .dtop .dcity");
   if(pin2&&dp&&"IntersectionObserver" in window){
