@@ -176,7 +176,9 @@ def main():
         "$select": SUMMARY + "," + DETAIL, "$orderby": "ListingKey", "$top": 1000})
     oh = open_houses(tok, now)
     sites = office_sites(tok, {p["ListOfficeKey"] for p in props if p.get("ListOfficeKey")})
-    photos = agent_photos(tok)
+    # Trestle doesn't deliver agent headshots to BSCMLS yet (their links return 404). Change to True once they do.
+    AGENT_PHOTOS_ON = False
+    photos = agent_photos(tok) if AGENT_PHOTOS_ON else set()
 
     os.makedirs(f"{OUT}/details", exist_ok=True)
     items, keep, remarks = [], set(), {}
