@@ -342,6 +342,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 #flyer .fkv span:first-child{color:#5F6E84}#flyer .fkv span:last-child{font-weight:600;text-align:right}
 #flyer .foh{margin-top:8px;font-size:10px}
 #flyer .fcourt{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-top:2px solid #1B2C4A;padding-top:7px;font-size:10.5px}
+#flyer .fcourt .fag{display:flex;align-items:center;gap:10px}#flyer .fcourt .fag img{width:.55in;height:.55in;border-radius:50%;object-fit:cover;flex:none}
 #flyer .fcourt small{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:#5F6E84;font-weight:600}
 #flyer .fcourt .r{text-align:right;color:#5F6E84;font-size:9.5px}
 #flyer .fdisc{margin-top:6px;font-size:7.5px;line-height:1.4;color:#5F6E84}
@@ -1013,7 +1014,7 @@ async function makeFlyer(x,det,facts){
       <div><h4>Property facts</h4><div class="fkv">${kv.map(([a,b])=>`<div><span>${a}</span><span>${esc(String(b))}</span></div>`).join("")}</div>
       ${x.oh.length?`<div class="foh"><h4>Open house</h4>${x.oh.slice(0,2).map(o=>`<div>${dayLabel(dayKey(o.start))} · ${range(o)}</div>`).join("")}</div>`:""}</div>
     </div>
-    <div class="fcourt"><div><small>Listing courtesy of</small><b>${esc(x.ag||"")}</b>, ${esc(x.of||"")}${x.op?` · ${esc(x.op)}`:""}${x.ou&&site(x.ou)?` · ${esc(x.ou.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}`:""}</div>
+    <div class="fcourt"><div class="fag">${x.ap&&PHOTO_BASE?`<img src="${PHOTO_BASE}/agent/${x.ak}" alt="" onerror="this.remove()">`:""}<div><small>Listing courtesy of</small><b>${esc(x.ag||"")}</b>, ${esc(x.of||"")}${x.op?` · ${esc(x.op)}`:""}${x.ou&&site(x.ou)?` · ${esc(x.ou.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}`:""}</div></div>
       <div class="r">MLS #${esc(x.mls)}<br>${esc(url)}</div></div>
     <div class="fdisc">${SRC}. Listing information is deemed reliable but not guaranteed and should be independently verified by the buyer. Open house dates and times are subject to change. Printed ${new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}.</div>`;
   };
