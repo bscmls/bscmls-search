@@ -860,7 +860,7 @@ async function showDetail(k){
     $("remTxt").addEventListener("click",e=>{if(e.target.closest(".seemore")){e.preventDefault();flip()}});
   }
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
-    dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],15);
+    dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],16);
     baseLayer().addTo(dmap);
     L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${pinOf(x)}</span>`,iconSize:null})}).addTo(dmap)}
 }
