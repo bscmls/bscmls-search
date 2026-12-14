@@ -418,7 +418,7 @@ const TYPE_ORDER=["Residential","ResidentialIncome","Farm","Land","CommercialSal
 let CURX=null,CURDET=null,ALL=[], CUR=[], page=1, map=null, layer=null, dmap=null, markers={}, gal={i:0,n:0,k:""};
 const P=new URLSearchParams(location.search);
 // "Current location" from the start page: ask for the position right away, before listings load
-if(P.get("near")){document.body.classList.add("mapon");const _b=()=>{$("bMap").classList.add("on");$("bList").classList.remove("on")};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",_b):_b()}
+if(P.get("near")||P.get("map")==="1"){document.body.classList.add("mapon");const _b=()=>{$("bMap").classList.add("on");$("bList").classList.remove("on")};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",_b):_b()}
 const LASTLOC=(()=>{try{const v=JSON.parse(localStorage.getItem("bscLoc")||"null");return v&&Date.now()-v.t<864e5?v:null}catch(_){return null}})();
 const saveLoc=p=>{try{localStorage.setItem("bscLoc",JSON.stringify({la:p.coords.latitude,lo:p.coords.longitude,t:Date.now()}))}catch(_){}};
 const NEARGEO=P.get("near")&&navigator.geolocation?new Promise(r=>navigator.geolocation.getCurrentPosition(p=>{saveLoc(p);r(p)},()=>r(null),{timeout:8000,maximumAge:1800000,enableHighAccuracy:false})):null;
@@ -928,7 +928,7 @@ fetch("data/listings.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{
         setTimeout(()=>ov.remove(),150);
       },120));
     }
-  }
+  }else if(P.get("map")==="1")mapView(true);   // "Browse all listings on the map" from the start page
 }).catch(()=>{$("grid").innerHTML=`<div class="empty">Listings couldn't be loaded. Please try again later.</div>`});
 </script>
 </body>
