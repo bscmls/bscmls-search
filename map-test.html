@@ -24,8 +24,12 @@ window.addEventListener("unhandledrejection",e=>log("Promise error: "+(e.reason&
 <script src="https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.19/dist/esri-leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/esri-leaflet-vector@5.0.0/dist/esri-leaflet-vector.js"></script>
 <script>
-const KEY="AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH",STYLE="arcgis/navigation",C=[45.6795,-111.0429],Z=14;
+const KEY="AAPTaPvk5QJb-vqDCl_X3jvfgyg..y1LhfR1agdt9kcy84e-knZYhK770i8JnTi3IBwLhNeNap0tC1Det2Qdvyk0PPquwPMC7anE0AAW5NZvMwO63UfFefm6mlGyYOCugyinaTCEPRCli9k4AdBey1J1CLRpnW3eNLnfL2wpPArbad612nhLkh4UWCXogcEuRdvSqL41lqzE_nOQeb2rVXZrvYFivlj2lpNTdG40HKm32v7hMeD-0-2LDEtD3t1g_YGMn9v0GoxYtBVKpAT2_YXXBbqlH",STYLE="arcgis/navigation",C=[45.6795,-111.0429],Z=14;
 log("Leaflet loaded: "+!!window.L);
+["warn","error"].forEach(k=>{const o=console[k];console[k]=(...x)=>{log("Message: "+x.map(String).join(" ").slice(0,200));o.apply(console,x)}});
+fetch(`https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/${STYLE}?token=${KEY}`)
+  .then(r=>r.json().then(j=>log("Esri map-style check: "+(j.error?("NOT allowed – "+(j.error.message||"")+" (code "+j.error.code+")"):"allowed"))))
+  .catch(e=>log("Esri map-style check could not connect: "+e.message));
 log("Esri vector tools loaded: "+!!(window.L&&L.esri&&L.esri.Vector));
 const a=L.map("a").setView(C,Z), b=L.map("b").setView(C,Z);
 L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/${STYLE}/static/tile/{z}/{y}/{x}?token=${KEY}&worldview=unitedStatesOfAmerica`,
