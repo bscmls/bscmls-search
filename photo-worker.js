@@ -24,7 +24,7 @@ async function getToken(env) {
 }
 
 async function mediaList(key, env, ctx) {
-  const cache = caches.default, ck = new Request(`https://media-list/${key}`);
+  const cache = caches.default, ck = new Request(`https://media-list-v2/${key}`);   // v2: skips old saved "no photos" answers
   const hit = await cache.match(ck);
   if (hit) return hit.json();
   const tok = await getToken(env);
@@ -39,12 +39,13 @@ async function mediaList(key, env, ctx) {
   const ok = p && p.InternetEntireListingDisplayYN === true && p.OriginatingSystemSubName === "SWMT_BSC"
              && ["Active", "ActiveUnderContract", "Pending"].includes(p.StandardStatus);
   const list = ok ? (p.Media || []).map(m => m.MediaURL).filter(Boolean) : [];
-  ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(list), { headers: { "Cache-Control": "max-age=3600" } })));
+  if (list.length)   // don't remember "no photos": a listing that was refused may be allowed after the next update
+    ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(list), { headers: { "Cache-Control": "max-age=3600" } })));
   return list;
 }
 
 async function agentPhoto(key, env, ctx) {
-  const cache = caches.default, ck = new Request(`https://agent-photo/${key}`);
+  const cache = caches.default, ck = new Request(`https://agent-photo-v2/${key}`);   // v2: ignores old saved "no photo" answers
   const hit = await cache.match(ck);
   if (hit) return (await hit.json()).url;
   const tok = await getToken(env);
@@ -55,7 +56,8 @@ async function agentPhoto(key, env, ctx) {
   const r = await fetch(`${BASE}/odata/Media?${q}`, { headers: { Authorization: `Bearer ${tok}` } });
   if (!r.ok) throw new Error("media " + r.status);
   const url = (await r.json()).value?.[0]?.MediaURL || null;
-  ctx.waitUntil(cache.put(ck, new Response(JSON.stringify({ url }), { headers: { "Cache-Control": "max-age=3600" } })));
+  if (url)   // don't remember "no photo": the agent may add one later
+    ctx.waitUntil(cache.put(ck, new Response(JSON.stringify({ url }), { headers: { "Cache-Control": "max-age=3600" } })));
   return url;
 }
 
@@ -74,9 +76,10 @@ export default {
 
     try {
       const src = a ? await agentPhoto(a[1], env, ctx) : (await mediaList(m[1], env, ctx))[Number(m[2]) - 1];
-      if (!src) return new Response("Not found", { status: 404 });
-      const img = await fetch(src);   // Trestle photo links are pre-signed (they expire), so no login header is needed
-      if (!img.ok) return new Response("Not found", { status: 404 });
+      if (!src) return new Response(`Not found (no ${a ? "agent" : "listing"} photo on file)`, { status: 404 });
+      let img = await fetch(src);   // Trestle photo links are pre-signed (they expire), so usually no login header is needed
+      if (!img.ok) img = await fetch(src, { headers: { Authorization: `Bearer ${await getToken(env)}` } });   // agent headshots may need it
+      if (!img.ok) return new Response(`Not found (${a ? "agent" : "listing"} photo link ${img.status})`, { status: 404 });
       const res = new Response(img.body, { headers: {
         "Content-Type": img.headers.get("Content-Type") || "image/jpeg",
         "Cache-Control": "public, max-age=86400",
