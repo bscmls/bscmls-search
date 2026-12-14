@@ -403,12 +403,38 @@ const INQ_URL = "https://bscmls-inquiry.little-tree-b2c5.workers.dev/inquiry";
 const TS_SITEKEY = "0x4AAAAAAGtSa7c_GeHd-OZ0";
 /* Street map (roads, highways and towns clearly labeled). Paste the ArcGIS Location Platform API key here.
    With no key, the page falls back to the basic OpenStreetMap map. */
-const ESRI_KEY = "AAPTaaFDMq99uu0wezvnXJ3OlOw..wImJd7yg0V0W56hp3WFMyJAokXNzQ_qiyKcrkvA5ltJF5amrv6sKVKuxKGFZ7yxOmq0m0fp4IpHaLDtxnljRxPOLYyXxLoP1ocvz0uSiBGt5ZHrD9R6d5g4Ilfcw4yIf_is2o07xETl54YBd_QJ-qEm7GrJ-1SaTy9l2wzw00EcE9qTczaCajp0NWA7hCWinpnhhEJ8j8VLTSkX56sfHBlQo4wnlfm5c8atxxq0Sbv869DdyHlmUAT1_YXXBbqlH";
+const ESRI_KEY = "AAPTaPvk5QJb-vqDCl_X3jvfgyg..y1LhfR1agdt9kcy84e-knZYhK770i8JnTi3IBwLhNeNap0tC1Det2Qdvyk0PPquwPMC7anE0AAW5NZvMwO63UfFefm6mlGyYOCugyinaTCEPRCli9k4AdBey1J1CLRpnW3eNLnfL2wpPArbad612nhLkh4UWCXogcEuRdvSqL41lqzE_nOQeb2rVXZrvYFivlj2lpNTdG40HKm32v7hMeD-0-2LDEtD3t1g_YGMn9v0GoxYtBVKpAT2_YXXBbqlH";
 const ESRI_STYLE = "arcgis/navigation";
 function baseLayer(){
   if(ESRI_KEY) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/${ESRI_STYLE}/static/tile/{z}/{y}/{x}?token=${ESRI_KEY}&worldview=unitedStatesOfAmerica`,
     {tileSize:512,zoomOffset:-1,maxZoom:19,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, TomTom, Garmin, USGS, &copy; OpenStreetMap contributors'});
   return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap contributors"});
+}
+/* Sharp-label upgrade. The picture-tile map above always loads first. The sharp map's code is fetched
+   only after that, and the picture map is removed only once the sharp map has fully drawn. If anything
+   fails (old browser, no WebGL, Esri down, key problem), the picture map simply stays. Listings never wait on it. */
+let VEC_P=null;
+function loadVec(){
+  if(VEC_P)return VEC_P;
+  const add=src=>new Promise((ok,no)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+  VEC_P=add("https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.19/dist/esri-leaflet.js")
+    .then(()=>add("https://cdn.jsdelivr.net/npm/esri-leaflet-vector@5.0.0/dist/esri-leaflet-vector.js"));
+  return VEC_P;
+}
+function addBase(m){
+  const r=baseLayer().addTo(m);
+  if(!ESRI_KEY)return r;
+  setTimeout(()=>loadVec().then(()=>{
+    if(!m._loaded||!m._container||!m._container.isConnected)return;
+    let v,done=false;
+    const giveUp=()=>{if(done)return;done=true;try{m.removeLayer(v)}catch(e){}};
+    v=L.esri.Vector.vectorBasemapLayer(ESRI_STYLE,{token:ESRI_KEY,worldview:"unitedStatesOfAmerica"});
+    v.on("load-error",giveUp);
+    v.on("ready",()=>{try{v._maplibreGL.on("styleLoaded",()=>{try{v._maplibreGL.getMaplibreMap().once("idle",()=>{if(done)return;done=true;m.removeLayer(r)})}catch(e){giveUp()}})}catch(e){giveUp()}});
+    v.addTo(m);
+    setTimeout(giveUp,15000);
+  }).catch(()=>{}),0);
+  return r;
 }
 const PER = 24;
 const PRICES=[100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1250000,1500000,2000000,3000000,5000000,10000000];
@@ -788,7 +814,7 @@ function pinMode(){
 }
 function initMap(){
   map=L.map("map",{scrollWheelZoom:true,zoomControl:true}).setView([45.9,-111.6],8);
-  baseLayer().addTo(map);
+  addBase(map);
   plainLayer=L.layerGroup();
   clusterLayer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?34:n<100?40:48;return L.divIcon({html:`<span>${n}</span>`,className:"clu",iconSize:[z,z]})}}):plainLayer;
   layer=clusterLayer;layer.addTo(map);
@@ -900,7 +926,7 @@ async function showDetail(k){
   }
   if(x.a&&x.la){if(dmap){dmap.remove();dmap=null}
     dmap=L.map("dmap",{scrollWheelZoom:false}).setView([x.la,x.lo],16);
-    baseLayer().addTo(dmap);
+    addBase(dmap);
     L.marker([x.la,x.lo],{icon:L.divIcon({html:`<span class="pin">${pinOf(x)}</span>`,iconSize:null})}).addTo(dmap)}
 }
 /* public remarks start trimmed to about 500 characters, cut at a word break */
