@@ -216,6 +216,14 @@ body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pv .pvr .pvfacts{font-size:15px;margin:6px 0 4px}#pv .pvr .pvfacts span+span:before{content:"·";margin:0 7px;color:var(--muted)}
 #pv .pvr hr{border:0;border-top:1px solid #EEF0F3;margin:16px 0}
 @media (max-width:900px){#pv{grid-template-columns:1fr}#pv .pvr{display:none}}
+#pv .pvtr{display:flex;align-items:center;gap:14px}
+#pv .pvfs{display:inline-flex;align-items:center;gap:7px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font:inherit;font-weight:600;font-size:12px;height:34px;padding:0 14px;cursor:pointer}
+#pv .pvfs:hover{background:rgba(255,255,255,.14)}
+#pv .pvfs svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.2}
+#pv.full{grid-template-columns:1fr;background:#000}
+#pv.full .pvr,#pv.full .pvstrip{display:none}
+#pv.full .pvtop{position:absolute;z-index:3;left:0;right:0;top:0;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+#pv.full .pvl{position:relative}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--navy);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .arrow.l{left:12px}.arrow.r{right:12px}
 .dtop{display:grid;grid-template-columns:1fr 340px;gap:28px;margin-top:22px;align-items:start}
@@ -916,7 +924,7 @@ function openViewer(i){
   let pv=$("pv");if(pv)pv.remove();
   pv=document.createElement("div");pv.id="pv";pv.setAttribute("role","dialog");pv.setAttribute("aria-label","Listing photos");
   pv.innerHTML=`<div class="pvl">
-      <div class="pvtop"><button class="pvback" type="button" id="pvClose">‹ Back to listing</button><span class="pvn" id="pvN"></span></div>
+      <div class="pvtop"><button class="pvback" type="button" id="pvClose">‹ Back to listing</button><span class="pvtr"><span class="pvn" id="pvN"></span><button class="pvfs" type="button" id="pvFs"></button></span></div>
       <div class="pvimg" id="pvImg"></div>
       <div class="pvstrip" id="pvStrip">${Array.from({length:gal.n},(_,j)=>`<button type="button" data-i="${j+1}" aria-label="Photo ${j+1}">${PHOTO_BASE?`<img src="${photo(x.k,j+1)}" alt="" loading="lazy" onerror="this.remove()">`:""}</button>`).join("")}</div>
     </div>
@@ -932,6 +940,7 @@ function openViewer(i){
     </aside>`;
   document.body.appendChild(pv);document.body.style.overflow="hidden";
   $("pvClose").onclick=closeViewer;
+  $("pvFs").onclick=()=>pvFull(!$("pv").classList.contains("full"));pvFsLabel();
   $("pvStrip").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){gal.i=+b.dataset.i;drawViewer()}});
   drawViewer();$("pvClose").focus();
 }
@@ -940,9 +949,21 @@ function drawViewer(){
   $("pvN").textContent=`${gal.i} of ${gal.n}`;
   $("pvStrip").querySelectorAll("button").forEach(b=>{const on=+b.dataset.i===gal.i;b.classList.toggle("on",on);if(on)b.scrollIntoView({block:"nearest",inline:"nearest"})});
 }
-function closeViewer(){const pv=$("pv");if(pv)pv.remove();document.body.style.overflow=""}
+const FS_IN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen',
+      FS_OUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Exit full screen';
+function pvFsLabel(){const b=$("pvFs");if(b)b.innerHTML=$("pv").classList.contains("full")?FS_OUT:FS_IN}
+function pvFull(on){
+  const pv=$("pv");if(!pv)return;
+  pv.classList.toggle("full",on);pvFsLabel();
+  try{
+    if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+    if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&$("pv")&&$("pv").classList.contains("full")){$("pv").classList.remove("full");pvFsLabel()}});
+function closeViewer(){const pv=$("pv");if(pv){if(pv.classList.contains("full"))pvFull(false);pv.remove()}document.body.style.overflow=""}
 function step(n){gal.i=(gal.i-1+n+gal.n)%gal.n+1;drawViewer()}
-document.addEventListener("keydown",e=>{if(!$("pv"))return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1);if(e.key==="Escape")closeViewer()});
+document.addEventListener("keydown",e=>{if(!$("pv"))return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1);if(e.key==="Escape"){if($("pv").classList.contains("full"))pvFull(false);else closeViewer()}});
 window.addEventListener("hashchange",closeViewer);
 
 /* ---------- routing ---------- */
