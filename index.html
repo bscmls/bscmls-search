@@ -413,6 +413,7 @@ function baseLayer(){
 /* Sharp-label upgrade. The picture-tile map above always loads first. The sharp map's code is fetched
    only after that, and the picture map is removed only once the sharp map has fully drawn. If anything
    fails (old browser, no WebGL, Esri down, key problem), the picture map simply stays. Listings never wait on it. */
+const SHARP_MAP=false; /* sharp-label map switched off: it froze the page */
 let VEC_P=null;
 function loadVec(){
   if(VEC_P)return VEC_P;
@@ -423,7 +424,7 @@ function loadVec(){
 }
 function addBase(m){
   const r=baseLayer().addTo(m);
-  if(!ESRI_KEY)return r;
+  if(!ESRI_KEY||!SHARP_MAP)return r;
   setTimeout(()=>loadVec().then(()=>{
     if(!m._loaded||!m._container||!m._container.isConnected)return;
     let v,done=false,t0=Date.now();
