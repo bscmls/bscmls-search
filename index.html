@@ -80,7 +80,7 @@ body.app .foot{display:none}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .ptwrap{position:relative;flex:0 1 auto}
-.selbtn{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F2E4D' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;font:inherit;font-size:14px;color:var(--text);padding:0 32px 0 10px;cursor:pointer;white-space:nowrap;min-width:190px;text-align:left}
+.selbtn{height:40px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F2E4D' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;font:inherit;font-size:14px;color:var(--text);padding:0 32px 0 10px;cursor:pointer;white-space:nowrap;min-width:190px;text-align:left}
 .selbtn.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
 .ptpanel{position:absolute;z-index:1500;top:calc(100% + 4px);left:0;width:300px;max-height:440px;overflow:auto;background:#fff;border:1px solid #DCE3EC;border-radius:10px;box-shadow:0 10px 26px rgba(27,44,74,.2);padding:10px 14px 0}
 .ptpanel .chk{margin:0;padding:6px 0;font-weight:500}.ptpanel .chk small{color:var(--muted);font-weight:400;margin-left:auto}
@@ -369,6 +369,10 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .aph a{font-weight:700;color:#1B2C4A}.aph small{color:#5F6E84}
 #aphTs{margin-top:10px;max-width:100%;overflow:hidden}#aphTs:empty{display:none}
 .fhint{flex:1 1 100%;font-size:12.5px;color:#A8781E;font-weight:600;margin:-2px 0 -2px 2px}
+
+/* one arrow style for every dropdown (browsers draw their own differently) */
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231F2E4D' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
+select::-ms-expand{display:none}
 </style>
 </head>
 <body class="app">
@@ -991,7 +995,7 @@ function card(x){
   return `<a class="card" data-k="${x.k}" href="#/listing/${x.mls}">
     <div class="ph">${img(photo(x.k,1),x.a||"Listing photo")}
       ${o?`<div class="badge"><b>Open house</b>${dayLabel(dayKey(o.start))} · ${range(o)}${more>0?`<small>+${more} more date${more>1?"s":""}</small>`:""}</div>`:""}
-      ${(x.ms&&x.ms!=="Active")?`<div class="tag">${esc(statusName(x.ms))}</div>`:isNew(x)?`<div class="tag">New</div>`:""}</div>
+      ${(x.ms&&x.ms!=="Active")?`<div class="tag">${esc(statusName(x.ms))}</div>`:isNew(x)?`<div class="tag">New${x.ld?` - ${x.ld.slice(5,7)}/${x.ld.slice(8,10)}/${x.ld.slice(2,4)}`:""}</div>`:""}</div>
     <div class="body"><div class="price">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype">${esc(typeLine(x))}</div>
       <div class="addr">${addrOf(x)}</div><div class="city">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="facts">${factsHtml(x)}</div>
