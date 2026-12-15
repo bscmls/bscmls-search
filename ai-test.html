@@ -360,6 +360,9 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .aisum .err{color:#B42318}.aisum .hint{color:#A8781E;font-weight:600}
 
 input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+
+/* undo Chrome's autofill shading on the filters (the page also resets their values) */
+.fbar select:autofill,.fbar select:-webkit-autofill,.fbar input:autofill,.fbar input:-webkit-autofill{background-color:#fff!important;-webkit-box-shadow:0 0 0 1000px #fff inset!important;box-shadow:0 0 0 1000px #fff inset!important;-webkit-text-fill-color:var(--text)!important;transition:background-color 99999s}
 </style>
 </head>
 <body class="app">
