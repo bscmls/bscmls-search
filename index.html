@@ -847,14 +847,14 @@ function wireAI(){
 
 /* search box: example searches typed into the placeholder */
 function rotatePlaceholder(el){
-  // types an example into the placeholder, holds ~2s, backspaces quickly, types the next one; pauses while the visitor is typing
+  // types each example into the placeholder, holds ~2s, backspaces quickly, types the next; ends back on the first line; pauses while the visitor is typing
   if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman”","Try “condo in Big Sky”","Try “home under $400k”","Try “fixer upper”"];
   el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   let i=0,n=ex[0].length,dir=-1;
   const tick=()=>{
     if(el.value){setTimeout(tick,500);return}
     const s=ex[i];
-    if(dir>0){n++;el.placeholder=s.slice(0,n);if(n>=s.length){dir=-1;return setTimeout(tick,2000)}return setTimeout(tick,55)}
+    if(dir>0){n++;el.placeholder=s.slice(0,n);if(n>=s.length){if(i===0)return;dir=-1;return setTimeout(tick,2000)}return setTimeout(tick,55)}   // stops once it is back on the first line
     n--;el.placeholder=s.slice(0,Math.max(n,0));
     if(n<=0){i=(i+1)%ex.length;dir=1;n=0;return setTimeout(tick,250)}
     setTimeout(tick,18);
