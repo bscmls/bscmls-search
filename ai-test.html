@@ -354,17 +354,10 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   #flyer,#flyer.measure{display:block!important;position:static!important;padding:.4in;box-sizing:content-box}
 }
 
-/* plain-English search (test) */
-.aibar{display:flex;gap:8px;align-items:center;padding:10px 16px 0;max-width:100%}
-.aibar .aiin{flex:1;display:flex;align-items:center;gap:8px;border:1.5px solid #A8781E;border-radius:8px;padding:0 10px;background:#FFFBF2}
-.aibar .aiin svg{flex:none;width:18px;height:18px;fill:#A8781E}
-.aibar input{flex:1;border:0;background:transparent;font:inherit;font-size:14px;height:38px;outline:none;color:#1F2E4D}
-.aibar button{height:40px;padding:0 18px;border:0;border-radius:8px;background:#1B2C4A;color:#fff;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
-.aibar button:disabled{opacity:.6;cursor:wait}
 .aisum{padding:6px 16px 0;font-size:12.5px;color:#5F6E84;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .aisum:empty{display:none}
 .aisum .chip{background:#E8EEF6;border:1px solid #D3DDEA;color:#1B2C4A;border-radius:999px;padding:2px 9px;font-weight:600}
-.aisum .err{color:#B42318}
+.aisum .err{color:#B42318}.aisum .hint{color:#A8781E;font-weight:600}
 </style>
 </head>
 <body class="app">
@@ -393,7 +386,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 <!-- SEARCH VIEW -->
 <div id="vSearch">
   <div class="fbar">
-    <div class="kw"><input type="text" id="fKw" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
+    <div class="kw"><input type="text" id="fKw" placeholder="Address, city, ZIP, MLS # – or describe what you want" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
     <select id="fCounty" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" aria-label="City"><option value="">All cities</option></select>
     <div class="ptwrap"><button type="button" class="selbtn" id="fTypeBtn" aria-haspopup="true" aria-expanded="false">All property types</button><div class="ptpanel" id="ptPanel" hidden></div></div>
@@ -402,9 +395,6 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
     <select id="fBeds" aria-label="Beds"></select>
     <select id="fBaths" aria-label="Baths"></select>
   </div>
-  <form class="aibar" id="aiForm" autocomplete="off"><label class="aiin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
-    <input id="aiQ" maxlength="300" placeholder="Describe what you're looking for, e.g. &quot;3 bed house in Bozeman under $700k with a garage&quot;" aria-label="Describe what you're looking for"></label>
-    <button type="submit" id="aiGo">Search</button></form>
   <div class="aisum" id="aiSum" aria-live="polite"></div>
   <div class="fbar2">
     <div class="vtog"><div class="seg" role="group" aria-label="View"><button id="bList" class="on" type="button" aria-pressed="true">List</button><button id="bMap" type="button" aria-pressed="false">Map</button></div>
@@ -688,15 +678,14 @@ function setup(){
   initMap();
   wireAI();
 }
-
 /* ---------- plain-English search (test) ---------- */
 const AI_URL=INQ_URL.replace(/\/inquiry$/,"/parse");
 function snap(list,v,up){v=+v;if(!(v>0))return "";if(up){const o=list.find(x=>x>=v);return o!=null?o:""}const o=[...list].reverse().find(x=>x<=v);return o!=null?o:""}
 function applyAI(f){
   const chips=[],has=v=>v!==undefined&&v!==null&&v!==""&&v!==false;
   // start from a clean search
-  ["fCounty","fCity","fMin","fMax","fBeds","fBaths","fDate"].forEach(id=>$(id).value="");$("fOh").checked=false;$("fKw").value="";$("kwx").hidden=true;
-  clearMore();PTSEL={};
+  ["fCounty","fCity","fMin","fMax","fBeds","fBaths","fDate"].forEach(id=>$(id).value="");$("fOh").checked=false;
+  clearMore();PTSEL={};AIX=null;
   const lc=s=>String(s||"").trim().toLowerCase();
   if(has(f.county)){const o=[...$("fCounty").options].find(o=>o.value&&lc(o.value)===lc(f.county).replace(/ county$/,""));if(o){$("fCounty").value=o.value;chips.push(o.value+" County")}}
   fillCities();
@@ -725,6 +714,7 @@ function applyAI(f){
   if(f.basement){$("mBs").checked=true;chips.push("Basement")}
   const FL={mountainView:["m","Mountain views"],view:["v","Views"],waterfront:["w","Waterfront"],horse:["h","Horse property"],fireplace:["f","Fireplace"],centralAir:["a","Central air"],fenced:["n","Fenced yard"]};
   (Array.isArray(f.features)?f.features:[]).forEach(k=>{const m=FL[k];if(!m)return;const e=$("more").querySelector(`input[data-fl="${m[0]}"]`);if(e){e.checked=true;chips.push(m[1])}});
+  if(f.fixer){AIX={fixer:true};loadRemarks();chips.push("Fixer-upper")}
   if(f.newConstruction){$("mNew").checked=true;chips.push("New construction")}
   if(f.priceReduced){$("mRed").checked=true;chips.push("Price reduced")}
   if(f.virtualTour){$("mVt").checked=true;chips.push("Virtual tour")}
@@ -736,21 +726,46 @@ function applyAI(f){
   page=1;draw(true,true);
   return chips;
 }
+
+/* one search box: plain text = address/city/MLS search; a description + Enter = plain-English search */
+let AIX=null;   // extra filters only the plain-English search sets (fixer-upper)
+const FIXER=["fixer","needs work","needs some work","tlc","handyman","as-is","as is","sweat equity","investor special","needs updat","bring your vision","bring your ideas","project home","project property"];
+function aixOk(x){
+  if(!AIX)return true;
+  if(AIX.fixer){if(x.nc)return false;if(x.yb&&x.yb>=new Date().getFullYear()-2)return false;
+    if(REM){const t=REM[x.k]||"";if(!FIXER.some(w=>t.includes(w)))return false}}
+  return true;
+}
+const AI_WORDS=/\b(beds?|bedrooms?|baths?|bathrooms?|under|over|below|above|less|more|between|around|budget|cheap|affordable|luxury|starter|house|houses|home|homes|condos?|townhomes?|townhouses?|cabins?|ranch(es)?|farm|land|lots?|acres?|acreage|garage|shop|barn|views?|waterfront|horse|fixer|upper|handyman|single[- ]level|one[- ]story|basement|hoa|duplex|triplex|fourplex|multi[- ]?family|investment|rental|commercial|office|retail|warehouse|restaurant|new construction|newly built|open house|near|with|for sale|for lease|sq\.? ?ft|square feet|million|\d+k)\b|\$/i;
+function looksLikeAI(t){
+  t=String(t||"").trim();const lc=t.toLowerCase();
+  if(t.split(/\s+/).length<2||/^\d/.test(t))return false;            // addresses, MLS #s and ZIPs start with a number
+  if(ALL.some(x=>[x.a,x.c,x.sd].some(v=>v&&String(v).toLowerCase().includes(lc))))return false;   // an actual address, city or subdivision
+  return AI_WORDS.test(t);
+}
+function aiHint(){const t=$("fKw").value,sum=$("aiSum");if(sum.dataset.done)return;
+  sum.innerHTML=looksLikeAI(t)?`<span class="hint">Press Enter to search for “${esc(t.trim())}”</span>`:""}
+async function runAI(q){
+  const sum=$("aiSum");sum.dataset.done="";sum.innerHTML=`<span class="hint">Searching…</span>`;
+  try{
+    const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})}),j=await r.json();
+    if(!j.ok)throw new Error(j.error||"");
+    const chips=applyAI(j.f||{});
+    sum.dataset.done="1";
+    sum.innerHTML=chips.length?`Showing: ${chips.map(c=>`<span class="chip">${c.startsWith("<")?c:esc(c)}</span>`).join("")} <button type="button" class="lnk" id="aiClear">Clear</button>`
+      :`<span class="err">I couldn't turn that into a search. Try something like “2 bed condo in Big Sky under $1M”.</span>`;
+    const cl=$("aiClear");if(cl)cl.onclick=clearAI;
+  }catch(err){sum.innerHTML=`<span class="err">${esc(err.message||"That search isn't available right now. Please use the filters.")}</span>`}
+}
+function clearAI(){const sum=$("aiSum");sum.innerHTML="";delete sum.dataset.done;AIX=null;$("fKw").value="";$("kwx").hidden=true;$("reset").click()}
 function wireAI(){
-  const form=$("aiForm");if(!form)return;
-  form.addEventListener("submit",async e=>{
-    e.preventDefault();const q=$("aiQ").value.trim(),sum=$("aiSum"),go=$("aiGo");if(!q)return;
-    go.disabled=true;go.textContent="Searching…";sum.innerHTML="";
-    try{
-      const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})}),j=await r.json();
-      if(!j.ok)throw new Error(j.error||"");
-      const chips=applyAI(j.f||{});
-      sum.innerHTML=chips.length?`Showing: ${chips.map(c=>`<span class="chip">${c.startsWith("<")?c:esc(c)}</span>`).join("")} <button type="button" class="lnk" id="aiClear">Clear</button>`
-        :`<span class="err">I couldn't turn that into a search. Try something like “2 bed condo in Big Sky under $1M”.</span>`;
-      const cl=$("aiClear");if(cl)cl.onclick=()=>{$("aiQ").value="";sum.innerHTML="";$("reset").click()};
-    }catch(err){sum.innerHTML=`<span class="err">${esc(err.message||"Plain-English search isn't available right now. Please use the filters.")}</span>`}
-    go.disabled=false;go.textContent="Search";
-  });
+  const k=$("fKw");
+  // runs before the suggestion list's own Enter handling
+  k.addEventListener("keydown",e=>{if(e.key!=="Enter"||!looksLikeAI(k.value))return;
+    e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll(".sg").forEach(b=>b.hidden=true);k.blur();runAI(k.value.trim())},true);
+  k.addEventListener("input",()=>{const sum=$("aiSum");if(sum.dataset.done){delete sum.dataset.done}aiHint()});
+  $("kwx").addEventListener("click",()=>{if(AIX||$("aiSum").dataset.done)clearAI();else $("aiSum").innerHTML=""});
+  $("reset").addEventListener("click",()=>{AIX=null;const sum=$("aiSum");if(!sum.dataset.done)sum.innerHTML=""});
 }
 /* what to do when a search-box suggestion is chosen on this page */
 function pickSuggestion(it){
@@ -809,7 +824,7 @@ function cityCenters(){
   for(const k in acc)CITY_CTR[k]=[acc[k][0]/acc[k][2],acc[k][1]/acc[k][2]];
 }
 function loadRemarks(){
-  if(REM||remLoading||!$("mKw").value.trim())return;
+  if(REM||remLoading||(!$("mKw").value.trim()&&!(typeof AIX!=="undefined"&&AIX&&AIX.fixer)))return;
   remLoading=true;
   fetch("data/remarks.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{REM=j;page=1;draw(true)}).catch(()=>{REM={}}).finally(()=>remLoading=false);
 }
@@ -858,7 +873,7 @@ function moreOk(x,M,today){
 }
 function filtered(){
   $("kwx").hidden=!$("fKw").value;
-  const kw=$("fKw").value.trim().toLowerCase(),c=$("fCity").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
+  const kw=looksLikeAI($("fKw").value)?"":$("fKw").value.trim().toLowerCase(),c=$("fCity").value,mn=+$("fMin").value||0,mx=+$("fMax").value||Infinity,
         bd=+$("fBeds").value||0,ba=+$("fBaths").value||0,oh=$("fOh").checked,dt=$("fDate").value,s=$("fSort").value;
   $("fDate").classList.toggle("hidden",!oh);
   const co=$("fCounty").value,M=moreState(),today=new Date();
@@ -867,7 +882,7 @@ function filtered(){
   const exact=/^\d{5,7}$/.test(kw)&&ALL.filter(x=>x.mls===kw);
   EXACT=!!(exact&&exact.length);
   if(EXACT)return exact;
-  let r=ALL.filter(x=>(!co||x.co===co)&&moreOk(x,M,today)&&(!c||x.c===c)&&ptOk(x)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
+  let r=ALL.filter(x=>(!co||x.co===co)&&moreOk(x,M,today)&&aixOk(x)&&(!c||x.c===c)&&ptOk(x)&&x.p>=mn&&x.p<=mx&&(x.bd||0)>=bd&&(x.ba||0)>=ba
     &&(!oh||x.oh.length)&&(!oh||!dt||x.oh.some(o=>dayKey(o.start)===dt))
     &&(!kw||[x.a,x.c,x.z,x.mls,x.sd].some(v=>v&&String(v).toLowerCase().includes(kw))));
   const nextOh=x=>x.oh.length?d(x.oh[0].start):new Date(8.64e15);
