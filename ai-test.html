@@ -681,6 +681,32 @@ function setup(){
 /* ---------- plain-English search (test) ---------- */
 const AI_URL=INQ_URL.replace(/\/inquiry$/,"/parse");
 function snap(list,v,up){v=+v;if(!(v>0))return "";if(up){const o=list.find(x=>x>=v);return o!=null?o:""}const o=[...list].reverse().find(x=>x<=v);return o!=null?o:""}
+/* backup for common phrases, in case the AI leaves something out */
+function localRules(q){
+  const t=q.toLowerCase(),f={features:[]};
+  if(/\bhorse|equestrian/.test(t))f.features.push("horse");
+  if(/waterfront|river ?front|lake ?front|on the (river|lake|creek)/.test(t))f.features.push("waterfront");
+  if(/mountain views?/.test(t))f.features.push("mountainView");else if(/\bviews?\b/.test(t))f.features.push("view");
+  if(/fireplace/.test(t))f.features.push("fireplace");
+  if(/central air|\ba\/?c\b|air condition/.test(t))f.features.push("centralAir");
+  if(/fenced/.test(t))f.features.push("fenced");
+  if(/basement/.test(t))f.basement=true;
+  if(/single[- ]level|one[- ]story|single[- ]story/.test(t))f.singleLevel=true;
+  if(/no hoa/.test(t))f.hoaMax=0;
+  if(/new construction|newly built/.test(t))f.newConstruction=true;
+  if(/fixer|handyman|needs work|\btlc\b/.test(t))f.fixer=true;
+  if(/open house/.test(t))f.openHouse=true;
+  const g=t.match(/(\d)\+? ?(car|stall|bay)? ?garage/);if(g)f.garage=+g[1];else if(/garage/.test(t))f.garage=1;
+  return f;
+}
+function mergeAI(f,q){
+  f=f&&typeof f==="object"?f:{};const l=localRules(q);
+  f.features=[...new Set([...(Array.isArray(f.features)?f.features:[]),...l.features])];
+  for(const k of ["basement","singleLevel","newConstruction","fixer","openHouse"])if(l[k]&&!f[k])f[k]=true;
+  if(l.hoaMax===0&&f.hoaMax==null)f.hoaMax=0;
+  if(l.garage&&!f.garage)f.garage=l.garage;
+  return f;
+}
 function applyAI(f){
   const chips=[],has=v=>v!==undefined&&v!==null&&v!==""&&v!==false;
   // start from a clean search
@@ -713,7 +739,11 @@ function applyAI(f){
   if(f.singleLevel){$("mLv").value="1";chips.push("Single level")}
   if(f.basement){$("mBs").checked=true;chips.push("Basement")}
   const FL={mountainView:["m","Mountain views"],view:["v","Views"],waterfront:["w","Waterfront"],horse:["h","Horse property"],fireplace:["f","Fireplace"],centralAir:["a","Central air"],fenced:["n","Fenced yard"]};
-  (Array.isArray(f.features)?f.features:[]).forEach(k=>{const m=FL[k];if(!m)return;const e=$("more").querySelector(`input[data-fl="${m[0]}"]`);if(e){e.checked=true;chips.push(m[1])}});
+  const FLALIAS={horse:"horse",horses:"horse",horseproperty:"horse",equestrian:"horse",mountainview:"mountainView",mountainviews:"mountainView",mountain:"mountainView",
+    view:"view",views:"view",waterfront:"waterfront",water:"waterfront",riverfront:"waterfront",lakefront:"waterfront",fireplace:"fireplace",fireplaces:"fireplace",
+    centralair:"centralAir",ac:"centralAir",airconditioning:"centralAir",fenced:"fenced",fencedyard:"fenced",fence:"fenced"};
+  const feats=[...new Set((Array.isArray(f.features)?f.features:[]).map(k=>FLALIAS[String(k).toLowerCase().replace(/[^a-z]/g,"")]).filter(Boolean))];
+  feats.forEach(k=>{const m=FL[k];if(!m)return;const e=$("more").querySelector(`input[data-fl="${m[0]}"]`);if(e){e.checked=true;chips.push(m[1])}});
   if(f.fixer){AIX={fixer:true};loadRemarks();chips.push("Fixer-upper")}
   if(f.newConstruction){$("mNew").checked=true;chips.push("New construction")}
   if(f.priceReduced){$("mRed").checked=true;chips.push("Price reduced")}
@@ -752,7 +782,8 @@ async function runAI(q){
   try{
     const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})}),j=await r.json();
     if(!j.ok)throw new Error(j.error||"");
-    const chips=applyAI(j.f||{});
+    console.log("plain-English search:",q,j.f);
+    const chips=applyAI(mergeAI(j.f,q));
     sum.dataset.done="1";
     sum.innerHTML=chips.length?`Showing: ${chips.map(c=>`<span class="chip">${c.startsWith("<")?c:esc(c)}</span>`).join("")} <button type="button" class="lnk" id="aiClear">Clear</button>`
       :`<span class="err">I couldn't turn that into a search. Try something like “2 bed condo in Big Sky under $1M”.</span>`;
