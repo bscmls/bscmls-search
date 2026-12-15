@@ -368,6 +368,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .aphb:hover{border-color:#1B2C4A}.aphb:disabled{opacity:.6;cursor:wait}
 .aph a{font-weight:700;color:#1B2C4A}.aph small{color:#5F6E84}
 #aphTs{margin-top:10px;max-width:100%;overflow:hidden}#aphTs:empty{display:none}
+.fhint{flex:1 1 100%;font-size:12.5px;color:#A8781E;font-weight:600;margin:-2px 0 -2px 2px}
 </style>
 </head>
 <body class="app">
@@ -396,7 +397,8 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 <!-- SEARCH VIEW -->
 <div id="vSearch">
   <div class="fbar">
-    <div class="kw"><input type="search" id="fKw" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP, MLS # – or describe what you want" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
+    <div class="fhint">Search by address, city, ZIP or MLS # – or just describe what you're looking for and press Enter.</div>
+    <div class="kw"><input type="search" id="fKw" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
     <select id="fCounty" name="f2" autocomplete="off" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" name="f3" autocomplete="off" aria-label="City"><option value="">All cities</option></select>
     <div class="ptwrap"><button type="button" class="selbtn" id="fTypeBtn" aria-haspopup="true" aria-expanded="false">All property types</button><div class="ptpanel" id="ptPanel" hidden></div></div>
@@ -713,7 +715,7 @@ function setup(){
   document.addEventListener("click",e=>{if($("mnav").classList.contains("open")&&!e.target.closest(".top")){$("mnav").classList.remove("open");$("burger").setAttribute("aria-expanded","false")}});
   $("bList").onclick=()=>mapView(false);$("bMap").onclick=()=>mapView(true);
   initMap();
-  wireAI();
+  wireAI();rotatePlaceholder($("fKw"));
 }
 /* ---------- plain-English search (test) ---------- */
 const AI_URL=INQ_URL.replace(/\/inquiry$/,"/parse");
@@ -841,6 +843,13 @@ function wireAI(){
   // a description typed on the start page arrives as ?q=…
   {const q0=P.get("q");if(q0&&looksLikeAI(q0)){$("fKw").value=q0;$("kwx").hidden=false;runAI(q0)}}
   $("reset").addEventListener("click",()=>{AIX=null;AION=false;const sum=$("aiSum");if(!sum.dataset.done)sum.innerHTML=""});
+}
+
+/* search box: short placeholder that rotates through example searches (stops when typing; none if reduced motion) */
+function rotatePlaceholder(el){
+  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman under $700k”","Try “horse property near Belgrade”","Try “condo in Big Sky”","Try “fixer upper in Butte”","Try “20 acres with a shop”"];
+  el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  let i=0;setInterval(()=>{if(el.value||document.activeElement===el&&i===0)return;i=(i+1)%ex.length;el.placeholder=ex[i]},3500);
 }
 /* what to do when a search-box suggestion is chosen on this page */
 function pickSuggestion(it){

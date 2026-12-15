@@ -14,6 +14,7 @@
   /* the panel fills the iFrame; the suggestion list opens over the mountains */
   .hero{position:relative;height:100%;min-height:420px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#1B2C4A 0%,#25406A 100%);color:#fff;padding:44px 24px 0;text-align:center}
   h1{margin:0 auto;font-size:clamp(24px,3.4vw,36px);line-height:1.15;font-weight:700;max-width:820px;position:relative}
+  .hint{margin:0 0 10px;font-size:14px;color:#E2AE4C;position:relative}
   .lead{margin:10px auto 26px;font-size:15px;color:#C9D6E8;position:relative}
   .lead b{color:var(--gold);font-weight:600}
   form{position:relative;z-index:5;max-width:720px;margin:0 auto;text-align:left}
@@ -42,7 +43,7 @@
   /* preview: text left, animated town right */
   .hero{text-align:left;padding:52px 0 0 48px;background:#1B2C4A;height:420px;min-height:0}
   .hero .copy{position:relative;z-index:2;max-width:min(760px,calc(58% - 20px))}
-  h1{margin:0;max-width:none}.lead{margin:10px 0 24px}
+  h1{margin:0;max-width:none}.lead{margin:10px 0 18px}
   form{margin:0}
   .links{position:relative;bottom:auto;left:auto;right:auto;justify-content:flex-start;padding:0;margin-top:80px;gap:14px}
   .links a{min-width:0;flex:1 1 0;font-size:15px}
@@ -156,9 +157,10 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
   <div class="copy">
   <h1>Find your place in southwest Montana</h1>
   <p class="lead">The official public property search of <b>Big Sky Country MLS</b></p>
+  <p class="hint">Search by address, city, ZIP or MLS # – or just describe what you're looking for.</p>
   <form id="f" autocomplete="off">
     <div class="bar">
-      <input id="q" type="search" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Enter an address, city, ZIP, MLS # – or describe what you want" aria-label="Search for homes">
+      <input id="q" type="search" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP or MLS #" aria-label="Search for homes">
       <button type="submit"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg><span>Search</span></button>
     </div>
   </form>
@@ -191,6 +193,14 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
     go(t ? { kind: "text", text: t } : { kind: "near" });
   });
 }
+
+/* search box: short placeholder that rotates through example searches (stops when typing; none if reduced motion) */
+function rotatePlaceholder(el){
+  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman under $700k”","Try “horse property near Belgrade”","Try “condo in Big Sky”","Try “fixer upper in Butte”","Try “20 acres with a shop”"];
+  el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  let i=0;setInterval(()=>{if(el.value||document.activeElement===el&&i===0)return;i=(i+1)%ex.length;el.placeholder=ex[i]},3500);
+}
+rotatePlaceholder(document.getElementById("q"));
 </script>
 </body>
 </html>
