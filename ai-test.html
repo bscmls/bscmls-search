@@ -758,7 +758,7 @@ function applyAI(f){
 }
 
 /* one search box: plain text = address/city/MLS search; a description + Enter = plain-English search */
-let AIX=null;   // extra filters only the plain-English search sets (fixer-upper)
+let AIX=null,AION=false;   // AION: the current filters came from a plain-English search   // extra filters only the plain-English search sets (fixer-upper)
 const FIXER=["fixer","needs work","needs some work","tlc","handyman","as-is","as is","sweat equity","investor special","needs updat","bring your vision","bring your ideas","project home","project property"];
 function aixOk(x){
   if(!AIX)return true;
@@ -784,21 +784,22 @@ async function runAI(q){
     if(!j.ok)throw new Error(j.error||"");
     console.log("plain-English search:",q,j.f);
     const chips=applyAI(mergeAI(j.f,q));
+    AION=chips.length>0;
     sum.dataset.done="1";
     sum.innerHTML=chips.length?`Showing: ${chips.map(c=>`<span class="chip">${c.startsWith("<")?c:esc(c)}</span>`).join("")} <button type="button" class="lnk" id="aiClear">Clear</button>`
       :`<span class="err">I couldn't turn that into a search. Try something like “2 bed condo in Big Sky under $1M”.</span>`;
     const cl=$("aiClear");if(cl)cl.onclick=clearAI;
   }catch(err){sum.innerHTML=`<span class="err">${esc(err.message||"That search isn't available right now. Please use the filters.")}</span>`}
 }
-function clearAI(){const sum=$("aiSum");sum.innerHTML="";delete sum.dataset.done;AIX=null;$("fKw").value="";$("kwx").hidden=true;$("reset").click()}
+function clearAI(){AION=false;const sum=$("aiSum");sum.innerHTML="";delete sum.dataset.done;AIX=null;$("fKw").value="";$("kwx").hidden=true;$("reset").click()}
 function wireAI(){
   const k=$("fKw");
   // runs before the suggestion list's own Enter handling
   k.addEventListener("keydown",e=>{if(e.key!=="Enter"||!looksLikeAI(k.value))return;
     e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll(".sg").forEach(b=>b.hidden=true);k.blur();runAI(k.value.trim())},true);
   k.addEventListener("input",()=>{const sum=$("aiSum");if(sum.dataset.done){delete sum.dataset.done}aiHint()});
-  $("kwx").addEventListener("click",()=>{if(AIX||$("aiSum").dataset.done)clearAI();else $("aiSum").innerHTML=""});
-  $("reset").addEventListener("click",()=>{AIX=null;const sum=$("aiSum");if(!sum.dataset.done)sum.innerHTML=""});
+  $("kwx").addEventListener("click",()=>{if(AION)clearAI();else $("aiSum").innerHTML=""});
+  $("reset").addEventListener("click",()=>{AIX=null;AION=false;const sum=$("aiSum");if(!sum.dataset.done)sum.innerHTML=""});
 }
 /* what to do when a search-box suggestion is chosen on this page */
 function pickSuggestion(it){
