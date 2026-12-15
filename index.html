@@ -382,9 +382,9 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 <!-- SEARCH VIEW -->
 <div id="vSearch">
   <div class="fbar">
-    <div class="kw"><input type="search" id="fKw" name="bsc-search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
-    <select id="fCounty" name="bsc-county" autocomplete="off" aria-label="County"><option value="">All counties</option></select>
-    <select id="fCity" name="bsc-city" autocomplete="off" aria-label="City"><option value="">All cities</option></select>
+    <div class="kw"><input type="search" id="fKw" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, neighborhood, ZIP or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
+    <select id="fCounty" name="f2" autocomplete="off" aria-label="County"><option value="">All counties</option></select>
+    <select id="fCity" name="f3" autocomplete="off" aria-label="City"><option value="">All cities</option></select>
     <div class="ptwrap"><button type="button" class="selbtn" id="fTypeBtn" aria-haspopup="true" aria-expanded="false">All property types</button><div class="ptpanel" id="ptPanel" hidden></div></div>
     <select id="fMin" aria-label="Min price"></select>
     <select id="fMax" aria-label="Max price"></select>
@@ -658,6 +658,11 @@ function setup(){
   $("ptPanel").addEventListener("click",e=>{if(e.target.id==="ptDone")togglePT(false);if(e.target.id==="ptClear"){PTSEL={};buildPT();page=1;draw(true)}});
   document.addEventListener("click",e=>{if(!$("ptPanel").hidden&&!e.target.closest(".ptwrap"))togglePT(false)});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ptPanel").hidden)togglePT(false)});
+  // Browser address autofill can fill the county/city dropdowns from a saved home address: put them back
+  ["fCounty","fCity"].forEach(id=>{const el=$(id);let prev=el.value;
+    el.addEventListener("focus",()=>{prev=el.value});
+    el.addEventListener("change",e=>{let auto=false;try{auto=el.matches(":autofill")}catch(_){try{auto=el.matches(":-webkit-autofill")}catch(__){}}
+      if(auto){e.stopImmediatePropagation();el.value=prev;if(id==="fCounty")fillCities();el.blur();return}prev=el.value},true)});
   const ids=["fCounty","fCity","fMin","fMax","fBeds","fBaths","fOh","fDate","fSort"];
   ids.forEach(id=>$(id).addEventListener("change",()=>{page=1;draw(id!=="fSort")}));
   $("fBounds").addEventListener("change",()=>{page=1;drawList()});
