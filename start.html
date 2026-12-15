@@ -197,7 +197,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 /* search box: example searches typed into the placeholder */
 function rotatePlaceholder(el){
   // types an example into the placeholder, holds ~2s, backspaces quickly, types the next one; pauses while the visitor is typing
-  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman under $700k”","Try “horse property near Belgrade”","Try “condo in Big Sky”","Try “fixer upper in Butte”","Try “20 acres with a shop”"];
+  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman”","Try “condo in Big Sky”","Try “home under $400k”","Try “fixer upper”"];
   el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   let i=0,n=ex[0].length,dir=-1;
   const tick=()=>{
