@@ -129,13 +129,13 @@ def suggestions(items):
     from collections import Counter
     cities = Counter((i["c"], i["co"]) for i in items if i["c"])
     counties = Counter(i["co"] for i in items if i["co"])
-    zips = Counter((i["z"], i["c"]) for i in items if i["z"])
+    zips = Counter(str(i["z"])[:5] for i in items if i["z"])   # one entry per 5-digit ZIP, across all cities
     subs = Counter((i["sd"], i["c"]) for i in items
                    if i["sd"] and i["sd"].strip().lower() not in ("other", "none", "n/a", "na", "unknown"))
     return {
         "cities": [[c, co, n] for (c, co), n in cities.most_common()],
         "counties": [[co, n] for co, n in counties.most_common()],
-        "zips": [[z, c, n] for (z, c), n in zips.most_common()],
+        "zips": [[z, "", n] for z, n in zips.most_common()],
         "subs": [[s, c, n] for (s, c), n in subs.most_common()],
         # address only when the seller allows it; MLS # is always searchable
         "listings": [[i["k"], i["mls"], i["a"] or "", i["c"]] for i in items],

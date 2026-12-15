@@ -42,7 +42,7 @@
         .forEach(r => out.push({ kind: "listing", key: r[0], mls: r[1], label: r[2], sub: `${r[3]}, MT · MLS #${r[1]}`, icon: "home" }));
     } else {
       pick(idx.zips, r => r[0].startsWith(q), 4)
-        .forEach(r => out.push({ kind: "zip", zip: r[0], label: `${r[0]}`, sub: `ZIP code · ${r[1]} · ${plural(r[2])}`, icon: "place" }));
+        .forEach(r => out.push({ kind: "zip", zip: r[0], label: `${r[0]}`, sub: ["ZIP code", r[1], plural(r[2])].filter(Boolean).join(" · "), icon: "place" }));
       if (q.length >= 3) pick(idx.listings, r => String(r[1]).startsWith(q), 5)
         .forEach(r => out.push({ kind: "listing", key: r[0], mls: r[1], label: `MLS #${r[1]}`, sub: r[2] ? `${r[2]}, ${r[3]}` : `${r[3]}, MT · address withheld by seller`, icon: "tag" }));
       if (q.length >= 3) pick(idx.listings, r => r[2] && r[2].startsWith(q), 3)
@@ -99,7 +99,7 @@
     return {
       cities: count(i => i.c && i.c + "|" + (i.co || "")).map(([k, v]) => [...k.split("|"), v]),
       counties: count(i => i.co).map(([k, v]) => [k, v]),
-      zips: count(i => i.z && i.z + "|" + i.c).map(([k, v]) => [...k.split("|"), v]),
+      zips: count(i => i.z && String(i.z).slice(0, 5)).map(([k, v]) => [k, "", v]),   // one entry per 5-digit ZIP, across all cities
       subs: count(i => i.sd && !bad.test(i.sd.trim()) && i.sd + "|" + i.c).map(([k, v]) => [...k.split("|"), v]),
       listings: items.map(i => [i.k, i.mls, i.a || "", i.c])
     };
