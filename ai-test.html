@@ -732,7 +732,9 @@ let AIX=null;   // extra filters only the plain-English search sets (fixer-upper
 const FIXER=["fixer","needs work","needs some work","tlc","handyman","as-is","as is","sweat equity","investor special","needs updat","bring your vision","bring your ideas","project home","project property"];
 function aixOk(x){
   if(!AIX)return true;
-  if(AIX.fixer){if(x.nc)return false;if(x.yb&&x.yb>=new Date().getFullYear()-2)return false;
+  if(AIX.fixer){if(x.nc)return false;
+    // a fixer-upper needs a building: skip vacant land (Land w/Structure and Land w/Mobile Home still count)
+    if(["UnimprovedLand","Land"].includes(x.st)||(x.t==="Land"&&x.st==="Commercial")||(/Land|Farm/.test(x.t)&&!x.sf&&!["BuildingLand","ManufacturedOnLand"].includes(x.st)))return false;if(x.yb&&x.yb>=new Date().getFullYear()-2)return false;
     if(REM){const t=REM[x.k]||"";if(!FIXER.some(w=>t.includes(w)))return false}}
   return true;
 }
