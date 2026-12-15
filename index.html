@@ -845,11 +845,21 @@ function wireAI(){
   $("reset").addEventListener("click",()=>{AIX=null;AION=false;const sum=$("aiSum");if(!sum.dataset.done)sum.innerHTML=""});
 }
 
-/* search box: short placeholder that rotates through example searches (stops when typing; none if reduced motion) */
+/* search box: example searches typed into the placeholder */
 function rotatePlaceholder(el){
+  // types an example into the placeholder, holds ~2s, backspaces quickly, types the next one; pauses while the visitor is typing
   if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman under $700k”","Try “horse property near Belgrade”","Try “condo in Big Sky”","Try “fixer upper in Butte”","Try “20 acres with a shop”"];
   el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  let i=0;setInterval(()=>{if(el.value||document.activeElement===el&&i===0)return;i=(i+1)%ex.length;el.placeholder=ex[i]},3500);
+  let i=0,n=ex[0].length,dir=-1;
+  const tick=()=>{
+    if(el.value){setTimeout(tick,500);return}
+    const s=ex[i];
+    if(dir>0){n++;el.placeholder=s.slice(0,n);if(n>=s.length){dir=-1;return setTimeout(tick,2000)}return setTimeout(tick,55)}
+    n--;el.placeholder=s.slice(0,Math.max(n,0));
+    if(n<=0){i=(i+1)%ex.length;dir=1;n=0;return setTimeout(tick,250)}
+    setTimeout(tick,18);
+  };
+  setTimeout(tick,2000);
 }
 /* what to do when a search-box suggestion is chosen on this page */
 function pickSuggestion(it){
