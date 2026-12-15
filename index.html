@@ -362,7 +362,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .aphb{border:1px solid var(--line);background:#fff;color:#1B2C4A;font:inherit;font-weight:600;font-size:13px;border-radius:6px;padding:5px 10px;cursor:pointer}
 .aphb:hover{border-color:#1B2C4A}.aphb:disabled{opacity:.6;cursor:wait}
 .aph a{font-weight:700;color:#1B2C4A}.aph small{color:#5F6E84}
-#aphTs{margin-top:6px}#aphTs:empty{display:none}
+#aphTs{margin-top:10px;max-width:100%;overflow:hidden}#aphTs:empty{display:none}
 </style>
 </head>
 <body class="app">
@@ -574,17 +574,24 @@ function loadTs(){return tsLoad||(tsLoad=new Promise((ok,no)=>{const sc=document
 
 /* "Show agent phone": the number is fetched for this one listing after a bot check, never stored in the public data */
 const PHONE_URL=INQ_URL.replace(/\/inquiry$/,"/phone"),PHONES=new Map();
-function phoneHtml(x){return TS_SITEKEY&&INQ_URL&&x.ak?`<div class="aph" id="aph"><button type="button" class="aphb" id="aphBtn">Show agent phone</button><div id="aphTs"></div></div>`:""}
+function phoneHtml(x){return TS_SITEKEY&&INQ_URL&&x.ak?`<div class="aph" id="aph"><button type="button" class="aphb" id="aphBtn">Show agent phone</button></div>`:""}
 function wirePhone(x){
   const btn=$("aphBtn");if(!btn)return;
   const show=ph=>{const a=$("aph");if(!a)return;a.innerHTML=ph?`Agent: ${tel(ph)}`:`<small>Phone not listed. Call the office number below or use the contact form.</small>`};
   if(PHONES.has(x.k)){show(PHONES.get(x.k));return}
+  let id=null,timer=null;
+  const done=()=>{clearTimeout(timer);try{if(id!==null)turnstile.remove(id)}catch(_){}id=null};
+  const fail=m=>{done();const a=$("aph");if(!a)return;
+    a.innerHTML=`<small>${esc(m||"That didn't go through.")} <a href="#" id="aphRetry">Try again</a></small>`;
+    $("aphRetry").onclick=e=>{e.preventDefault();a.innerHTML=`<button type="button" class="aphb" id="aphBtn">Show agent phone</button>`;wirePhone(x);$("aphBtn").click()}};
   btn.onclick=()=>{btn.disabled=true;btn.textContent="Checking…";
-    loadTs().then(()=>{const id=turnstile.render("#aphTs",{sitekey:TS_SITEKEY,size:"flexible",callback:async token=>{
-      try{const r=await fetch(PHONE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:x.k,token})}),j=await r.json();
-        if(!j.ok)throw new Error(j.error||"");PHONES.set(x.k,j.phone||null);show(j.phone)}
-      catch(e){const a=$("aph");if(a)a.innerHTML=`<small>${esc(e.message||"The phone number isn't available right now.")}</small>`}
-      try{turnstile.remove(id)}catch(_){}}})}).catch(()=>{btn.disabled=false;btn.textContent="Show agent phone"})};
+    timer=setTimeout(()=>fail("The spam check is taking too long."),15000);
+    loadTs().then(()=>{id=turnstile.render("#aphTs",{sitekey:TS_SITEKEY,appearance:"interaction-only",size:"flexible",
+      "error-callback":()=>fail(),"expired-callback":()=>fail(),"timeout-callback":()=>fail(),
+      callback:async token=>{clearTimeout(timer);
+        try{const r=await fetch(PHONE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:x.k,token})}),j=await r.json();
+          if(!j.ok)throw new Error(j.error||"");PHONES.set(x.k,j.phone||null);done();show(j.phone)}
+        catch(e){fail(e.message)}}})}).catch(()=>fail("The spam check couldn't load."))};
 }
 function wireInq(x){
   const b=$("inqOpen"),f=$("inqForm");if(!b)return;
@@ -979,7 +986,7 @@ async function showDetail(k){
       ${x.oh.length?`<div class="box oh"><h3>Open house</h3>${x.oh.map(o=>`<div class="ohrow"><b>${dayLabel(dayKey(o.start))}</b><span>${range(o)}</span></div>`).join("")}</div>`:""}
       ${det.vt&&site(det.vt)?`<a class="box vtb" href="${esc(det.vt)}" target="_blank" rel="noopener nofollow">▶ Take the virtual tour</a><p class="vtnote">Provided by the listing agent · opens an outside website</p>`:""}
       <div class="box"><h3>Listing courtesy of</h3><div class="court">
-        <div class="agent">${avatar(x,"l")}<div><div class="nm">${esc(x.ag||"")}</div>${phoneHtml(x)}</div></div>
+        <div class="agent">${avatar(x,"l")}<div><div class="nm">${esc(x.ag||"")}</div>${phoneHtml(x)}</div></div><div id="aphTs"></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
         ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
       <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div></div>${shareHtml("2")}</div>
