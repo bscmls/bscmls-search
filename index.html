@@ -305,8 +305,10 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   .drail .shbtn{justify-content:center;padding:0 10px}
   .rbtns .shmenu{left:0;right:auto;top:32px}
   .rbtns .shmsg{text-align:center;font-size:11px}
-  .dheadrow{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
-  .dheadrow .stats{margin:0 0 4px}
+  .dheadrow{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+  .dheadrow .dhead{flex:none}
+  .dheadrow .stats{margin:0 0 4px;flex:0 1 auto;justify-content:flex-end;gap:6px 14px}
+  .dheadrow .stat+.stat{padding-left:14px}
   /* header stays at the top while you scroll the listing */
   body:not(.app) header.top{position:sticky;top:0;z-index:1200}
   #vDetail .side{top:72px}
