@@ -1403,7 +1403,7 @@ function openViewer(i){
     <aside class="pvr">
       <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype">${esc(typeLine(x))}</div>
       <div class="pvfacts">${factsHtml(x)}</div>
-      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>${det.subd&&!/^(other|none)$/i.test(det.subd)?`<div class="dsubd">Subdivision: <b>${esc(det.subd)}</b></div>`:""}
+      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>${CURDET&&CURDET.subd&&!/^(other|none)$/i.test(CURDET.subd)?`<div class="dsubd">Subdivision: <b>${esc(CURDET.subd)}</b></div>`:""}
       ${pvMore(x)}
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
       ${x.oh.length?`<hr><div class="ohrow"><b>Open house</b><span>${dayLabel(dayKey(x.oh[0].start))} · ${range(x.oh[0])}</span></div>`:""}
