@@ -251,7 +251,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .pin2{opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
 .pin2.on{opacity:1;transform:none;pointer-events:auto}
 .pin2.box{display:flex;align-items:center;justify-content:space-between;gap:12px}.pin2 .share{flex-direction:column;align-items:flex-end;gap:4px}.pin2 .shmsg{position:absolute;top:38px;right:0;white-space:nowrap}.pin2 .shmenu{top:40px}
-.pin2 .dprice{font-size:24px}.pin2 .daddr{font-size:16px;margin-top:2px}.pin2 .dcity{font-size:13.5px}
+.pin2 .ptype{font-size:13.5px;margin-top:1px}.pin2 .dmls{margin-top:6px;font-size:12px}.pin2 .dprice{font-size:24px}.pin2 .daddr{font-size:16px;margin-top:2px}.pin2 .dcity{font-size:13.5px}
 .box{border:1px solid var(--line);border-radius:12px;padding:16px}
 .box h3{margin:0 0 10px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .ohrow{display:flex;justify-content:space-between;font-size:14.5px;padding:7px 0;border-bottom:1px solid #EEF0F3}
@@ -299,6 +299,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   #vDetail>.dbar{display:none}
   #vDetail>.dtop{grid-row:2}
   #vDetail>.disc{grid-row:3}
+  .pin2 .share{display:none}   /* Share is already in the left column */
   .rlbl{margin:10px 0 -2px;padding-top:10px;border-top:1px solid #D3DDEA;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
   .rbtns{margin-top:14px;padding-top:12px;border-top:1px solid #D3DDEA}
   .rbtns .dbtns{flex-direction:column;gap:7px;align-items:stretch}
@@ -1241,7 +1242,7 @@ async function showDetail(k){
         <div class="agent">${avatar(x,"l")}<div><div class="nm">${esc(x.ag||"")}</div>${phoneHtml(x)}</div></div><div id="aphTs"></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
         ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
-      <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div></div>${shareHtml("2")}</div>
+      <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="ptype">${esc(typeLine(x))}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div><div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>${shareHtml("2")}</div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);wirePhone(x);wireRail();placeBtns();
