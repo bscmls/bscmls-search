@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="preconnect" href="https://bscmls-photos.little-tree-b2c5.workers.dev">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -294,6 +295,11 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 }
 
 .dbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.dbar .back{margin-bottom:0}
+.dnav{display:flex;align-items:center;gap:10px}
+.nextl{display:inline-flex;align-items:center;border:0;border-radius:8px;background:var(--gold);color:var(--navy);font:inherit;font-weight:600;font-size:12px;cursor:pointer;height:34px;padding:0 18px}
+.nextl:hover{background:#D49C36}
+.dbar button{white-space:nowrap}
+@media(max-width:560px){.dbar .lg{display:none}.dbar .back,.nextl{padding:0 14px}}
 .share{position:relative;display:flex;align-items:center;gap:10px;flex-direction:row-reverse}
 .shbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:12px;cursor:pointer}
 .shbtn:hover{background:#E8EEF6}
@@ -1022,6 +1028,7 @@ function drawList(){
   $("count").innerHTML=r.length?`<b>${n}</b> listing${r.length>1?"s":""}${MAPON&&$("fBounds").checked&&!EXACT?" in this map area":""}`:"";
   const sl=r.slice((page-1)*PER,page*PER);
   $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
+  $("grid").querySelectorAll(".card .ph img").forEach((im,n)=>{if(n<8){im.loading="eager";if(n<4)im.fetchPriority="high"}});
   let h="";
   if(pages>1){
     const nums=[];for(let i=1;i<=pages;i++)if(i===1||i===pages||Math.abs(i-page)<=2)nums.push(i);else if(nums[nums.length-1]!=="…")nums.push("…");
@@ -1102,12 +1109,21 @@ function mapView(on){   // List (default) or Map + list
 }
 
 /* ---------- detail ---------- */
+// "Next listing" follows the search results in the order the viewer sorted them
+function nextOf(x){const r=inView(),i=r.findIndex(y=>y.k===x.k);return i>=0&&i<r.length-1?r[i+1]:null}
+function nextListing(){
+  const n=CURX&&nextOf(CURX);if(!n)return;
+  history.replaceState(null,"","#/listing/"+n.mls);   // swap in place, so Back to search still returns to the results
+  const i=inView().indexOf(n),pg=Math.floor(i/PER)+1;if(pg!==page){page=pg;listY=0;drawList()}
+  showDetail(n.mls);window.scrollTo(0,0);
+}
 async function showDetail(k){
   const x=ALL.find(y=>y.k===k)||ALL.find(y=>String(y.mls)===k);   // links use the MLS #; older links used the internal key
   if(x)k=x.k;
   if(!x){$("vDetail").innerHTML=`<button class="back" onclick="location.hash=''">‹ Back to search</button><div class="empty">This listing is no longer available.</div>`;return}
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-cache"})).json()}catch(e){}
   gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;
+  {const nx=nextOf(x);if(nx&&nx.pc&&PHOTO_BASE)(new Image()).src=photo(nx.k,1)}   // so Next listing opens with its photo ready
   const f=det.f||{},sub=subName(x.t,x.st);
   const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Listed on",listedOn(x)||"—"],
     ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
@@ -1115,8 +1131,8 @@ async function showDetail(k){
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
   $("vDetail").innerHTML=`
-    <div class="dbar"><button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
-      <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Flyer (PDF)</button>${shareHtml("")}</div></div>
+    <div class="dbar"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back<span class="lg"> to search</span></button>${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()">Next<span class="lg"> listing</span> ›</button>`:""}</div>
+      <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Flyer<span class="lg"> (PDF)</span></button>${shareHtml("")}</div></div>
     <div class="gal">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
       ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
