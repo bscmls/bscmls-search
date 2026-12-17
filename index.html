@@ -228,6 +228,8 @@ body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pv.full .pvl{position:relative}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--navy);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .arrow.l{left:12px}.arrow.r{right:12px}
+.spill{display:inline-block;vertical-align:middle;margin-left:12px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em;position:relative;top:-3px}
+.spill.act{background:#E3F2E8;color:#1F6B3C}.spill.new{background:#FBF0D9;color:#7A5410}.spill.pend{background:#FDE7D6;color:#9A4512}
 .dtop{display:grid;grid-template-columns:1fr 340px;gap:28px;margin-top:22px;align-items:start}
 .dprice{font-size:32px;font-weight:700;color:var(--navy)}
 .daddr{font-size:18px;margin-top:2px}.dcity{color:var(--muted);font-size:14.5px}
@@ -296,6 +298,15 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   #vDetail>.dbar{display:none}
   #vDetail>.dtop{grid-row:2}
   #vDetail>.disc{grid-row:3}
+  .rlbl{margin:10px 0 -2px;padding-top:10px;border-top:1px solid #D3DDEA;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
+  /* the fixed header slims down once you scroll */
+  body:not(.app) header.top .in{transition:height .25s}
+  body:not(.app) header.top .logo img{transition:width .25s}
+  body.slim header.top .in{height:56px}
+  body.slim header.top .logo img{width:118px}
+  body.slim header.top .nav a{font-size:14px}
+  body.slim #vDetail>.drail,body.slim #vDetail .side{top:72px}
+  body.slim #vDetail h2.sec,body.slim #sPhotos{scroll-margin-top:72px}
   .rbtns{margin-top:14px;padding-top:12px;border-top:1px solid #D3DDEA}
   .rbtns .dbtns{flex-direction:column;gap:7px;align-items:stretch}
   .rbtns .share{flex-direction:column;align-items:stretch;gap:4px}
@@ -1035,6 +1046,12 @@ function filtered(){
   else r.sort((a,b)=>((b.ld||"")<(a.ld||"")?-1:(b.ld||"")>(a.ld||"")?1:0));
   return r;
 }
+// status pill beside the price on the listing page (same wording as the search cards)
+function statPill(x){
+  if(x.ms&&x.ms!=="Active")return `<span class="spill pend">${esc(statusName(x.ms))}</span>`;
+  if(isNew(x))return `<span class="spill new">New${x.ld?` · ${x.ld.slice(5,7)}/${x.ld.slice(8,10)}/${x.ld.slice(2,4)}`:""}</span>`;
+  return `<span class="spill act">Active</span>`;
+}
 function card(x){
   const dt=$("fOh").checked&&$("fDate").value, o=(dt&&x.oh.find(q=>dayKey(q.start)===dt))||x.oh[0];
   const more=new Set(x.oh.map(q=>dayKey(q.start))).size-1;
@@ -1181,6 +1198,7 @@ async function showDetail(k){
       <button class="back" type="button" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
       ${hasPrev?`<button class="nextl" type="button" onclick="prevListing()">‹ Previous listing</button>`:""}
       ${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()">Next listing ›</button>`:""}
+      <div class="rlbl">On this page</div>
       <div class="rsecs">${secs.map(q=>`<button class="rsec" type="button" data-s="${q[1]}">${q[2]}</button>`).join("")}</div>
       <div class="rbtns" id="rBtns"></div>
     </nav>
@@ -1193,7 +1211,7 @@ async function showDetail(k){
     </div>
     <div class="dtop"><div>
       <div class="dheadrow"><div class="dhead">
-      <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
+      <div class="dprice">${priceOf(x)}${statPill(x)}</div>${leaseNote(x)}<div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
       <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>
       <div class="stats">
@@ -1258,7 +1276,7 @@ function railSpy(){
   if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)cur=btns[btns.length-1];   // bottom of the page: last section
   btns.forEach(b=>b.classList.toggle("on",b===cur));
 }
-window.addEventListener("scroll",()=>requestAnimationFrame(railSpy),{passive:true});
+window.addEventListener("scroll",()=>requestAnimationFrame(()=>{railSpy();document.body.classList.toggle("slim",window.scrollY>140&&!document.body.classList.contains("app"))}),{passive:true});
 window.addEventListener("resize",railSpy);
 /* public remarks start trimmed to about 500 characters, cut at a word break */
 const REM_LIMIT=500;
