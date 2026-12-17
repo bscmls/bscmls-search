@@ -285,18 +285,25 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   #vDetail{max-width:1720px;display:grid;grid-template-columns:140px minmax(0,1fr);column-gap:24px;padding:16px 24px 8px}
   #vDetail>*{grid-column:2}
   #vDetail>.drail{grid-column:1;grid-row:1 / span 10;align-self:start;position:sticky;top:100px;display:flex;flex-direction:column;gap:7px}
-  .drail button{width:100%;height:28px;border-radius:7px;font:inherit;font-weight:600;font-size:11.5px;cursor:pointer;box-shadow:0 2px 6px rgba(16,30,54,.18);transition:transform .2s,box-shadow .2s,background .2s}
-  .drail .back{display:block;margin:0;padding:0 12px;background:var(--navy);color:#fff;border:0}
-  .drail .nextl{display:block;padding:0 12px}
+  .drail>button,.drail .rsec,.drail .shbtn{width:100%;height:28px;border-radius:7px;font:inherit;font-weight:600;font-size:11.5px;cursor:pointer;box-shadow:0 2px 6px rgba(16,30,54,.18);transition:transform .2s,box-shadow .2s,background .2s}
+  .drail>.back{display:block;margin:0;padding:0 12px;background:var(--navy);color:#fff;border:0}
+  .drail>.nextl{display:block;padding:0 12px}
   .rsecs{display:flex;flex-direction:column;gap:7px;margin-top:5px}
   .rsec{background:#EEF2F7;color:var(--navy);border:1px solid #D3DDEA}
   .rsec:hover{background:#E2E9F2}
-  .rsec.on{transform:translateX(5px);background:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(16,30,54,.25)}
+  .rsec.on{transform:translateX(5px);background:#fff;border-color:var(--navy);box-shadow:inset 4px 0 0 var(--gold),0 6px 16px rgba(16,30,54,.25)}
   #vDetail>.gal{grid-row:1}
-  #vDetail>.dbar{grid-row:2;align-self:start;justify-self:end;margin:22px 368px 0 0;position:relative;z-index:2}
-  #vDetail>.dbar .dnav{display:none}
+  #vDetail>.dbar{display:none}
   #vDetail>.dtop{grid-row:2}
   #vDetail>.disc{grid-row:3}
+  .rbtns{margin-top:14px;padding-top:12px;border-top:1px solid #D3DDEA}
+  .rbtns .dbtns{flex-direction:column;gap:7px;align-items:stretch}
+  .rbtns .share{flex-direction:column;align-items:stretch;gap:4px}
+  .drail .shbtn{justify-content:center;padding:0 10px}
+  .rbtns .shmenu{left:0;right:auto;top:32px}
+  .rbtns .shmsg{text-align:center;font-size:11px}
+  .dheadrow{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .dheadrow .stats{margin:0 0 4px}
   /* header stays at the top while you scroll the listing */
   body:not(.app) header.top{position:sticky;top:0;z-index:1200}
   #vDetail .side{top:100px}
@@ -1175,6 +1182,7 @@ async function showDetail(k){
       ${hasPrev?`<button class="nextl" type="button" onclick="prevListing()">‹ Previous listing</button>`:""}
       ${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()">Next listing ›</button>`:""}
       <div class="rsecs">${secs.map(q=>`<button class="rsec" type="button" data-s="${q[1]}">${q[2]}</button>`).join("")}</div>
+      <div class="rbtns" id="rBtns"></div>
     </nav>
     <div class="dbar${STEPS>0&&stepOf(x,-1)?" three":""}"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${STEPS>0&&stepOf(x,-1)?`<button class="nextl" type="button" onclick="prevListing()"><span>‹ Prev<span class="lg">ious</span></span></button>`:""}${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
       <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer" aria-label="Flyer (PDF)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="fll">Flyer<span class="lg"> (PDF)</span></span></button>${shareHtml("")}</div></div>
@@ -1184,9 +1192,10 @@ async function showDetail(k){
         :`<div class="gside">${[2,3].map(i=>`<div ${i<=gal.n?`data-p="${i}"`:""}>${i<=gal.n?img(photo(k,i),""):""}</div>`).join("")}</div>`}
     </div>
     <div class="dtop"><div>
+      <div class="dheadrow"><div class="dhead">
       <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
       <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
-      <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
+      <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>
       <div class="stats">
         ${!isLand(x)&&x.bd!=null?`<div class="stat"><b>${x.bd}</b><span>Beds</span></div>`:""}
         ${!isLand(x)&&x.ba!=null?`<div class="stat"><b>${x.ba}</b><span>Baths</span></div>`:""}
@@ -1194,7 +1203,7 @@ async function showDetail(k){
         ${x.ac?`<div class="stat"><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b><span>Acres</span></div>`:""}
         ${(det.yb||x.yb)?`<div class="stat"><b>${esc(String(det.yb||x.yb))}</b><span>Year built</span></div>`:""}
         ${x.ld?`<div class="stat"><b>${listedOn(x)}</b><span>Listed on</span></div>`:""}
-      </div>
+      </div></div>
       ${det.r?`<h2 class="sec sech" id="sAbout">About this property${det.r.length>REM_LIMIT?`<button class="morebtn" id="remBtn" type="button" aria-expanded="false" aria-controls="remTxt">Show more ▾</button>`:""}</h2><div class="remarks" id="remTxt">${remHtml(det.r,false)}</div>`:""}
       <h2 class="sec" id="sFacts">Property facts</h2><div class="kv">${facts.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>
       ${feat.length?`<h2 class="sec" id="sFeat">Features</h2><div class="kv">${feat.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>`:""}
@@ -1210,7 +1219,7 @@ async function showDetail(k){
       <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div></div>${shareHtml("2")}</div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
-  wireInq(x);wirePhone(x);wireRail();
+  wireInq(x);wirePhone(x);wireRail();placeBtns();
   wireShare(x);
   $("flyBtn").onclick=()=>makeFlyer(x,det,facts);
   // once the price/address scroll out of view, show them under the agent box
@@ -1237,6 +1246,10 @@ function wireRail(){
   railSpy();
 }
 let RAIL_LOCK=0;   // after a click, keep that button lit while the page glides there
+const WIDE=window.matchMedia("(min-width:1180px)");
+function placeBtns(){const b=document.querySelector("#vDetail .dbtns"),r=$("rBtns"),bar=document.querySelector("#vDetail>.dbar");if(!b||!r||!bar)return;
+  if(WIDE.matches){if(b.parentNode!==r)r.appendChild(b)}else if(b.parentNode!==bar)bar.appendChild(b)}
+WIDE.addEventListener("change",placeBtns);
 function railSpy(){
   if(Date.now()<RAIL_LOCK)return;
   const btns=[...document.querySelectorAll("#vDetail .rsec")];if(!btns.length||$("vDetail").classList.contains("hidden"))return;
