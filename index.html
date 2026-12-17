@@ -1222,7 +1222,7 @@ async function showDetail(k){
     ["Road surface",val(m.RoadSurfaceType)],["Road frontage",val(m.RoadFrontageType)],["Topography",val(m.Topography)],["Waterfront",val(m.WaterfrontFeatures)],
     ["Current use",val(m.CurrentUse)],["Possible use",val(m.PossibleUse)]].filter(r=>r[1]);
   const hood=[["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county],
-    ["HOA dues",hoaTxt],["HOA dues include",val(m.AssociationFeeIncludes)],["HOA amenities",val(m.AssociationAmenities)],
+    ["HOA",m.AssociationYN===true||(m.AssociationYN==null&&hoaTxt)?"Yes":m.AssociationYN===false?"No":""],["HOA dues",hoaTxt],["HOA dues include",val(m.AssociationFeeIncludes)],["HOA amenities",val(m.AssociationAmenities)],
     ["Community features",val(m.CommunityFeatures)],["Safety and security",val(m.SecurityFeatures)],["Pets allowed",val(m.PetsAllowed)],
     ["School district",m.ElementarySchoolDistrict],["Elementary school",m.ElementarySchool],["High school",m.HighSchool]].filter(r=>r[1]);
   const ppsf=x.sf&&!isLand(x)&&x.p?money(x.p/x.sf)+" / sq ft":"";

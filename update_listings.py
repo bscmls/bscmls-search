@@ -36,7 +36,7 @@ MORE = ["ParcelNumber", "Zoning", "ZoningDescription", "ArchitecturalStyle", "St
         "PoolFeatures", "SpaFeatures", "HorseAmenities", "AccessibilityFeatures", "SecurityFeatures", "Inclusions",
         "Utilities", "Electric", "IrrigationWaterRightsYN", "IrrigationSource", "RoadSurfaceType", "RoadFrontageType",
         "Topography", "WaterfrontFeatures", "PossibleUse", "CurrentUse",
-        "AssociationFeeIncludes", "AssociationAmenities", "CommunityFeatures", "PetsAllowed",
+        "AssociationYN", "AssociationFeeIncludes", "AssociationAmenities", "CommunityFeatures", "PetsAllowed",
         "TaxYear", "ListingTerms", "Ownership"]
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
           "Heating,Cooling,Appliances,InteriorFeatures,ExteriorFeatures,Flooring,View,WaterSource,Sewer,LotFeatures,"
