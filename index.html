@@ -291,6 +291,8 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 #dmap{margin-top:16px;height:300px;border-radius:12px;border:1px solid var(--line)}
 #vDetail{max-width:1240px;margin:0 auto;padding:20px 16px 8px}
 .drail{display:none}
+.dpos{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);text-align:center}
+.dpos-m{text-align:left;margin:0 0 8px}
 .rsec{scroll-margin-top:16px}
 #vDetail h2.sec{scroll-margin-top:16px}
 @media (min-width:1180px){
@@ -309,6 +311,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   .rsec.on{transform:translateX(5px);background:#fff;border-color:var(--navy);box-shadow:inset 4px 0 0 var(--gold),0 6px 16px rgba(16,30,54,.25)}
   #vDetail>.gal{grid-row:1}
   #vDetail>.dbar{display:none}
+  #vDetail>.dpos-m{display:none}
   #vDetail>.dtop{grid-row:2}
   #vDetail>.disc{grid-row:3}
   .pin2 .share{display:none}   /* Share is already in the left column */
@@ -1240,9 +1243,12 @@ async function showDetail(k){
   const ppsf=x.sf&&!isLand(x)&&x.p?money(x.p/x.sf)+" / sq ft":"";
   const fin=[["Price per sq ft",ppsf],["Annual taxes",det.tax?money(det.tax)+(m.TaxYear?" ("+m.TaxYear+")":""):""],
     ["Listing terms",val(m.ListingTerms)],["Ownership",val(m.Ownership)]].filter(r=>r[1]);
+  const inV=inView(),posI=inV.findIndex(y=>y.k===x.k),posTxt=posI>=0&&inV.length>1?`Listing ${(posI+1).toLocaleString("en-US")}/${inV.length.toLocaleString("en-US")}`:"";
   const hasPrev=STEPS>0&&stepOf(x,-1),secs=[[1,"sPhotos","Photos"],[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length||util.length,"sFeat","Features"],[hood.length||(x.a&&x.la),"sLoc","Neighborhood"]].filter(q=>q[0]);
   $("vDetail").innerHTML=`
+    ${posTxt?`<div class="dpos dpos-m">${posTxt}</div>`:""}
     <nav class="drail" aria-label="Listing">
+      ${posTxt?`<div class="dpos">${posTxt}</div>`:""}
       <button class="back" type="button" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
       ${hasPrev?`<div class="rpair"><button class="nextl" type="button" onclick="prevListing()" title="Previous listing"><span class="arr">←</span> Back</button>${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()" title="Next listing">Next <span class="arr">→</span></button>`:""}</div>`
         :nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()">Next listing <span class="arr">→</span></button>`:""}
