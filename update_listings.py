@@ -28,16 +28,27 @@ SUMMARY = ("ListingKey,ListingId,UnparsedAddress,City,PostalCode,ListPrice,Bedro
            "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,MlsStatus,DaysOnMarket,ListingContractDate,OriginalEntryTimestamp,Latitude,Longitude,"
            "ListAgentFullName,ListAgentKey,ListOfficeKey,ListOfficeName,ListOfficePhone,PhotosCount,SubdivisionName,InternetEntireListingDisplayYN,"
            "InternetAddressDisplayYN,PhotosChangeTimestamp")
+# extra public fields shown on the listing page (Property facts, Features, Utilities & land, HOA & community, Financial)
+MORE = ["ParcelNumber", "Zoning", "ZoningDescription", "ArchitecturalStyle", "Stories", "BuilderName",
+        "AboveGradeFinishedArea", "BelowGradeFinishedArea", "BathroomsFull", "BathroomsThreeQuarter", "BathroomsHalf",
+        "LotSizeSquareFeet", "LotSizeDimensions", "FrontageLength", "ElementarySchool", "HighSchool", "ElementarySchoolDistrict",
+        "FireplaceFeatures", "LaundryFeatures", "WindowFeatures", "FoundationDetails", "PatioAndPorchFeatures", "OtherStructures",
+        "PoolFeatures", "SpaFeatures", "HorseAmenities", "AccessibilityFeatures", "SecurityFeatures", "Inclusions",
+        "Utilities", "Electric", "IrrigationWaterRightsYN", "IrrigationSource", "RoadSurfaceType", "RoadFrontageType",
+        "Topography", "WaterfrontFeatures", "PossibleUse", "CurrentUse",
+        "AssociationFeeIncludes", "AssociationAmenities", "CommunityFeatures", "PetsAllowed",
+        "TaxYear", "ListingTerms", "Possession", "GrossIncome", "NetOperatingIncome", "BusinessType", "NumberOfUnitsTotal"]
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
           "Heating,Cooling,Appliances,InteriorFeatures,ExteriorFeatures,Flooring,View,WaterSource,Sewer,LotFeatures,"
           "Basement,ParkingFeatures,Roof,ConstructionMaterials,NewConstructionYN,VirtualTourURLUnbranded,Levels,"
-          "SeniorCommunityYN,PriceChangeTimestamp,OriginalListPrice,WaterfrontYN,HorseYN,FireplaceYN,Fencing")
+          "SeniorCommunityYN,PriceChangeTimestamp,OriginalListPrice,WaterfrontYN,HorseYN,FireplaceYN,Fencing,"
+          + ",".join(MORE))
 HOA_PER_MONTH = {"Monthly": 1, "Quarterly": 1 / 3, "SemiAnnually": 1 / 6, "Annually": 1 / 12, "Weekly": 52 / 12}
 NOT_A_BASEMENT = {"CrawlSpace", "None", "Slab", ""}
 FEATURES = [("Heating", "Heating"), ("Cooling", "Cooling"), ("Appliances", "Appliances"),
             ("Interior", "InteriorFeatures"), ("Exterior", "ExteriorFeatures"), ("Flooring", "Flooring"),
             ("Basement", "Basement"), ("Lot", "LotFeatures"), ("Parking", "ParkingFeatures"), ("Roof", "Roof"),
-            ("Construction", "ConstructionMaterials"), ("View", "View"), ("Water", "WaterSource"), ("Sewer", "Sewer")]
+            ("Siding", "ConstructionMaterials"), ("View", "View"), ("Water", "WaterSource"), ("Sewer", "Sewer")]
 
 
 def token():
@@ -227,6 +238,7 @@ def main():
             "f": {label: p[field] for label, field in FEATURES if p.get(field)},
             "lv": p.get("Levels") or "",
             "vt": p.get("VirtualTourURLUnbranded") or "",
+            "m": {f: p[f] for f in MORE if p.get(f) not in (None, "", [])},
         }
         with open(f"{OUT}/details/{k}.json", "w") as f:
             json.dump(detail, f, separators=(",", ":"))

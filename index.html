@@ -594,6 +594,11 @@ const pinOf=x=>short(x.p);
 const leaseNote=x=>isLease(x)?`<div class="lnote">Lease rate – contact agent for terms</div>`:"";
 const short=n=>n<1e3?"$"+Math.round(n):n>=1e6?"$"+(n/1e6).toFixed(2).replace(/\.?0+$/,"")+"M":"$"+Math.round(n/1000)+"K";
 const words=s=>String(s).split(",").map(w=>w.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/([A-Z])([A-Z][a-z])/g,"$1 $2")).join(", ");
+// a listing value made readable; placeholder answers ("None", "Call listing agent…") are left out
+const VALFIX={Exchange1031:"1031 Exchange",ThirdPartyFinancing:"Third-party financing",CloseOfEscrow:"Close of escrow",DeliveryOfDeed:"Delivery of deed",
+  FullBathOnMainLevel:"Full bath on main level",SingleFamilyResidence:"Single family"};
+const val=v=>{if(v==null||v===""||v===false)return"";const out=String(v).split(",").map(t=>t.trim()).filter(t=>t&&!/^(none|unknown|none\/unknown|other|n\/?a|see remarks|call listing agent.*)$/i.test(t))
+  .map(t=>VALFIX[t]||words(t));return out.join(", ")};
 const d=s=>new Date(s.length<=16?s+":00":s);
 const dayKey=s=>s.slice(0,10);
 const dayLabel=k=>new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
@@ -1047,6 +1052,7 @@ function filtered(){
   return r;
 }
 // status pill beside the price on the listing page (same wording as the search cards)
+const kvSec=(id,title,rows)=>rows.length?`<h2 class="sec" id="${id}">${title}</h2><div class="kv">${rows.map(([a,b])=>`<div><span>${a}</span><span>${esc(String(b))}</span></div>`).join("")}</div>`:"";
 // small line icons for the stat tiles (wide screens only)
 const ICO=(()=>{const w=d=>`<svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return{
   bed:w('<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.8"/>'),
@@ -1194,13 +1200,32 @@ async function showDetail(k){
   let det={};try{det=await (await fetch(`data/details/${k}.json`,{cache:"no-cache"})).json()}catch(e){}
   gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;
   {const nx=nextOf(x);if(nx&&nx.pc&&PHOTO_BASE)(new Image()).src=photo(nx.k,1)}   // so Next listing opens with its photo ready
-  const f=det.f||{},sub=subName(x.t,x.st);
+  const f=det.f||{},sub=subName(x.t,x.st),m=det.m||{};
+  const hoaTxt=det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter").replace("semiannually","6 months"):"";
+  const sqft=n=>n?Math.round(n).toLocaleString("en-US")+" sq ft":"";
+  const baths=[m.BathroomsFull&&m.BathroomsFull+" full",m.BathroomsThreeQuarter&&m.BathroomsThreeQuarter+" ¾",m.BathroomsHalf&&m.BathroomsHalf+" half"].filter(Boolean).join(" · ");
   const facts=[["MLS #",x.mls],["Status",statusName(x.ms||"Active")],["Property type",(TYPE_NAMES[x.t]||x.t)+(sub?" · "+sub:"")],["Listed on",listedOn(x)||"—"],
-    ["Year built",det.yb],["Stories",det.lv?words(det.lv):""],["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres":""],["Garage spaces",det.garage||""],
-    ["HOA dues",det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter"):""],
-    ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
-  const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
-  const hasPrev=STEPS>0&&stepOf(x,-1),secs=[[1,"sPhotos","Photos"],[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length,"sFeat","Features"],[x.a&&x.la,"sLoc","Location"]].filter(q=>q[0]);
+    ["Parcel #",m.ParcelNumber],["Zoning",val(m.Zoning)||val(m.ZoningDescription)],["Style",val(m.ArchitecturalStyle)],
+    ["Year built",det.yb],["Builder",m.BuilderName],["Stories",m.Stories||(det.lv?words(det.lv):"")],["Bathrooms",baths],
+    ["Finished above grade",sqft(m.AboveGradeFinishedArea)],["Finished below grade",sqft(m.BelowGradeFinishedArea)],
+    ["Lot size",x.ac?(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})+" acres"+(m.LotSizeSquareFeet?" ("+sqft(m.LotSizeSquareFeet)+")":""):""],
+    ["Lot dimensions",m.LotSizeDimensions],["Frontage",m.FrontageLength],["Garage spaces",det.garage||""],
+    ["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county],
+    ["School district",m.ElementarySchoolDistrict],["Elementary school",m.ElementarySchool],["High school",m.HighSchool]].filter(r=>r[1]!==""&&r[1]!=null&&r[1]!==0);
+  const feat=[...Object.entries(f).filter(([kk])=>kk!=="Water"&&kk!=="Sewer").map(([kk,v])=>[kk==="Construction"?"Siding":kk,val(v)]),
+    ["Fireplace",val(m.FireplaceFeatures)],["Laundry",val(m.LaundryFeatures)],["Windows",val(m.WindowFeatures)],["Foundation",val(m.FoundationDetails)],
+    ["Patio / porch",val(m.PatioAndPorchFeatures)],["Other structures",val(m.OtherStructures)],["Pool",val(m.PoolFeatures)],["Spa",val(m.SpaFeatures)],
+    ["Horse amenities",val(m.HorseAmenities)],["Accessibility",val(m.AccessibilityFeatures)],["Security",val(m.SecurityFeatures)],["Included",m.Inclusions]].filter(r=>r[1]);
+  const util=[["Utilities",val(m.Utilities).replace(/ Available/g,"")],["Electric",val(m.Electric)],["Water",val(f.Water)],["Sewer",val(f.Sewer)],
+    ["Irrigation water rights",m.IrrigationWaterRightsYN===true?"Yes":m.IrrigationWaterRightsYN===false?"No":""],["Irrigation source",val(m.IrrigationSource)],
+    ["Road surface",val(m.RoadSurfaceType)],["Road frontage",val(m.RoadFrontageType)],["Topography",val(m.Topography)],["Waterfront",val(m.WaterfrontFeatures)],
+    ["Current use",val(m.CurrentUse)],["Possible use",val(m.PossibleUse)]].filter(r=>r[1]);
+  const hoa=[["HOA dues",hoaTxt],["Dues include",val(m.AssociationFeeIncludes)],["Amenities",val(m.AssociationAmenities)],
+    ["Community features",val(m.CommunityFeatures)],["Pets allowed",val(m.PetsAllowed)]].filter(r=>r[1]);
+  const fin=[["List price",priceOf(x)],["Annual taxes",det.tax?money(det.tax)+(m.TaxYear?" ("+m.TaxYear+")":""):""],["Financing accepted",val(m.ListingTerms)],
+    ["Possession",val(m.Possession)],["Units",m.NumberOfUnitsTotal],["Gross income",m.GrossIncome?money(m.GrossIncome):""],
+    ["Net operating income",m.NetOperatingIncome?money(m.NetOperatingIncome):""],["Business type",val(m.BusinessType)]].filter(r=>r[1]);
+  const hasPrev=STEPS>0&&stepOf(x,-1),secs=[[1,"sPhotos","Photos"],[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length,"sFeat","Features"],[util.length,"sUtil","Utilities"],[hoa.length,"sHoa","HOA"],[fin.length,"sFin","Financial"],[x.a&&x.la,"sLoc","Location"]].filter(q=>q[0]);
   $("vDetail").innerHTML=`
     <nav class="drail" aria-label="Listing">
       <button class="back" type="button" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
@@ -1232,7 +1257,7 @@ async function showDetail(k){
       </div></div>
       ${det.r?`<h2 class="sec sech" id="sAbout">About this property${det.r.length>REM_LIMIT?`<button class="morebtn" id="remBtn" type="button" aria-expanded="false" aria-controls="remTxt">Show more ▾</button>`:""}</h2><div class="remarks" id="remTxt">${remHtml(det.r,false)}</div>`:""}
       <h2 class="sec" id="sFacts">Property facts</h2><div class="kv">${facts.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>
-      ${feat.length?`<h2 class="sec" id="sFeat">Features</h2><div class="kv">${feat.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>`:""}
+      ${kvSec("sFeat","Features",feat)}${kvSec("sUtil","Utilities &amp; land",util)}${kvSec("sHoa","HOA &amp; community",hoa)}${kvSec("sFin","Financial",fin)}
       ${x.a&&x.la?`<h2 class="sec" id="sLoc">Location</h2><div id="dmap"></div>`:""}
     </div>
     <div class="side">
@@ -1248,7 +1273,9 @@ async function showDetail(k){
   wireInq(x);wirePhone(x);wireRail();placeBtns();
   fitStats();
   wireShare(x);
-  $("flyBtn").onclick=()=>makeFlyer(x,det,facts);
+  {const pick=["MLS #","Status","Property type","Listed on","Year built","Style","Stories","Lot size","Garage spaces","Subdivision","County"],all=[...facts,...hoa,...fin];
+   const fly=[...pick.map(k=>facts.find(r=>r[0]===k)),hoa.find(r=>r[0]==="HOA dues"),fin.find(r=>r[0]==="Annual taxes")].filter(Boolean);
+   $("flyBtn").onclick=()=>makeFlyer(x,det,fly)}
   // once the price/address scroll out of view, show them under the agent box
   const pin2=$("pin2"),dp=document.querySelector("#vDetail .dtop .dcity");
   if(pin2&&dp&&"IntersectionObserver" in window){
