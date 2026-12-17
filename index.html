@@ -282,21 +282,25 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .rsec{scroll-margin-top:16px}
 #vDetail h2.sec{scroll-margin-top:16px}
 @media (min-width:1180px){
-  #vDetail{max-width:1720px;display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:24px;padding:16px 24px 8px}
+  #vDetail{max-width:1720px;display:grid;grid-template-columns:165px minmax(0,1fr);column-gap:24px;padding:16px 24px 8px}
   #vDetail>*{grid-column:2}
-  #vDetail>.drail{grid-column:1;grid-row:1 / span 10;align-self:start;position:sticky;top:16px;display:flex;flex-direction:column;gap:12px}
-  .drail button{width:100%;height:44px;border-radius:10px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 2px 6px rgba(16,30,54,.18);transition:transform .2s,box-shadow .2s,background .2s}
+  #vDetail>.drail{grid-column:1;grid-row:1 / span 10;align-self:start;position:sticky;top:100px;display:flex;flex-direction:column;gap:9px}
+  .drail button{width:100%;height:34px;border-radius:8px;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 2px 6px rgba(16,30,54,.18);transition:transform .2s,box-shadow .2s,background .2s}
   .drail .back{display:block;margin:0;padding:0 12px;background:var(--navy);color:#fff;border:0}
   .drail .nextl{display:block;padding:0 12px}
-  .rsecs{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+  .rsecs{display:flex;flex-direction:column;gap:9px;margin-top:6px}
   .rsec{background:#EEF2F7;color:var(--navy);border:1px solid #D3DDEA}
   .rsec:hover{background:#E2E9F2}
-  .rsec.on{transform:translateX(8px);background:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(16,30,54,.25)}
+  .rsec.on{transform:translateX(6px);background:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(16,30,54,.25)}
   #vDetail>.gal{grid-row:1}
   #vDetail>.dbar{grid-row:2;align-self:start;justify-self:end;margin:22px 368px 0 0;position:relative;z-index:2}
   #vDetail>.dbar .dnav{display:none}
   #vDetail>.dtop{grid-row:2}
   #vDetail>.disc{grid-row:3}
+  /* header stays at the top while you scroll the listing */
+  body:not(.app) header.top{position:sticky;top:0;z-index:1200}
+  #vDetail .side{top:100px}
+  #vDetail h2.sec{scroll-margin-top:100px}
 }
 @media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}.pin2{display:none}}
 @media (max-width:600px){.gal{grid-template-columns:1fr}.gside{display:none}.seeall{right:10px;bottom:10px;padding:8px 12px;font-size:13.5px}.kv{grid-template-columns:1fr}.dprice{font-size:26px}}
