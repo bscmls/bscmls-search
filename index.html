@@ -228,6 +228,7 @@ body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pv.full .pvl{position:relative}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--navy);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .arrow.l{left:12px}.arrow.r{right:12px}
+.sico{display:none}
 .spill{display:inline-block;vertical-align:middle;margin-left:12px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em;position:relative;top:-3px}
 .spill.act{background:#E3F2E8;color:#1F6B3C}.spill.new{background:#FBF0D9;color:#7A5410}.spill.pend{background:#FDE7D6;color:#9A4512}
 .dtop{display:grid;grid-template-columns:1fr 340px;gap:28px;margin-top:22px;align-items:start}
@@ -307,8 +308,12 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   .rbtns .shmsg{text-align:center;font-size:11px}
   .dheadrow{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
   .dheadrow .dhead{flex:none}
-  .dheadrow .stats{margin:0 0 4px;flex:0 1 auto;justify-content:flex-end;gap:6px 14px}
-  .dheadrow .stat+.stat{padding-left:14px}
+  .dheadrow{align-items:center}
+  .dheadrow .stats{margin:0;flex:0 1 auto;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(84px,auto));gap:8px}
+  .dheadrow .stat,.dheadrow .stat+.stat{border:0;padding:8px 10px;background:#EEF2F7;border-radius:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
+  .dheadrow .stat .sico{display:block;width:20px;height:20px;color:var(--navy);margin-bottom:2px}
+  .dheadrow .stat b{font-size:17px;line-height:1.2}
+  .dheadrow .stat span{font-size:11.5px}
   /* header stays at the top while you scroll the listing */
   body:not(.app) header.top{position:sticky;top:0;z-index:1200}
   #vDetail .side{top:72px}
@@ -1041,6 +1046,14 @@ function filtered(){
   return r;
 }
 // status pill beside the price on the listing page (same wording as the search cards)
+// small line icons for the stat tiles (wide screens only)
+const ICO=(()=>{const w=d=>`<svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return{
+  bed:w('<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.8"/>'),
+  bath:w('<path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2"/>'),
+  sf:w('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9h3M4 14h3M9 4v3M14 4v3"/>'),
+  ac:w('<path d="M8 21v-4M16 21v-6"/><path d="M8 17l-4-5h2.5L4 8h2l2-4 2 4h2l-2.5 4H12z"/><path d="M16 15l-3.5-4H15l-2.5-3.5H15L16 5l1 2.5h2.5L17 11h2.5z"/>'),
+  yb:w('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5M10 20v-5h4v5"/>'),
+  ld:w('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>')}})();
 function statPill(x){
   if(x.ms&&x.ms!=="Active")return `<span class="spill pend">${esc(statusName(x.ms))}</span>`;
   if(isNew(x))return `<span class="spill new">New${x.ld?` · ${x.ld.slice(5,7)}/${x.ld.slice(8,10)}/${x.ld.slice(2,4)}`:""}</span>`;
@@ -1209,12 +1222,12 @@ async function showDetail(k){
       <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>
       <div class="stats">
-        ${!isLand(x)&&x.bd!=null?`<div class="stat"><b>${x.bd}</b><span>Beds</span></div>`:""}
-        ${!isLand(x)&&x.ba!=null?`<div class="stat"><b>${x.ba}</b><span>Baths</span></div>`:""}
-        ${x.sf&&!isLand(x)?`<div class="stat"><b>${x.sf.toLocaleString("en-US")}</b><span>Sq ft</span></div>`:""}
-        ${x.ac?`<div class="stat"><b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b><span>Acres</span></div>`:""}
-        ${(det.yb||x.yb)?`<div class="stat"><b>${esc(String(det.yb||x.yb))}</b><span>Year built</span></div>`:""}
-        ${x.ld?`<div class="stat"><b>${listedOn(x)}</b><span>Listed on</span></div>`:""}
+        ${!isLand(x)&&x.bd!=null?`<div class="stat">${ICO.bed}<b>${x.bd}</b><span>Beds</span></div>`:""}
+        ${!isLand(x)&&x.ba!=null?`<div class="stat">${ICO.bath}<b>${x.ba}</b><span>Baths</span></div>`:""}
+        ${x.sf&&!isLand(x)?`<div class="stat">${ICO.sf}<b>${x.sf.toLocaleString("en-US")}</b><span>Sq ft</span></div>`:""}
+        ${x.ac?`<div class="stat">${ICO.ac}<b>${(+x.ac).toLocaleString("en-US",{maximumFractionDigits:2})}</b><span>Acres</span></div>`:""}
+        ${(det.yb||x.yb)?`<div class="stat">${ICO.yb}<b>${esc(String(det.yb||x.yb))}</b><span>Year built</span></div>`:""}
+        ${x.ld?`<div class="stat">${ICO.ld}<b>${listedOn(x)}</b><span>Listed on</span></div>`:""}
       </div></div>
       ${det.r?`<h2 class="sec sech" id="sAbout">About this property${det.r.length>REM_LIMIT?`<button class="morebtn" id="remBtn" type="button" aria-expanded="false" aria-controls="remTxt">Show more ▾</button>`:""}</h2><div class="remarks" id="remTxt">${remHtml(det.r,false)}</div>`:""}
       <h2 class="sec" id="sFacts">Property facts</h2><div class="kv">${facts.map(([a,b])=>`<div><span>${a}</span><span>${esc(b)}</span></div>`).join("")}</div>
@@ -1232,6 +1245,7 @@ async function showDetail(k){
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);wirePhone(x);wireRail();placeBtns();
+  fitStats();
   wireShare(x);
   $("flyBtn").onclick=()=>makeFlyer(x,det,facts);
   // once the price/address scroll out of view, show them under the agent box
@@ -1258,6 +1272,10 @@ function wireRail(){
   railSpy();
 }
 let RAIL_LOCK=0;   // after a click, keep that button lit while the page glides there
+// stat tiles: one row when there's room beside the address, otherwise rows of 3
+function fitStats(){const st=document.querySelector("#vDetail .dheadrow .stats");if(!st)return;const n=st.children.length,row=st.parentNode;
+  st.style.setProperty("--cols",n);if(row.scrollWidth>row.clientWidth+1)st.style.setProperty("--cols",Math.min(3,n))}
+window.addEventListener("resize",()=>requestAnimationFrame(fitStats));
 const WIDE=window.matchMedia("(min-width:1180px)");
 function placeBtns(){const b=document.querySelector("#vDetail .dbtns"),r=$("rBtns"),bar=document.querySelector("#vDetail>.dbar");if(!b||!r||!bar)return;
   if(WIDE.matches){if(b.parentNode!==r)r.appendChild(b)}else if(b.parentNode!==bar)bar.appendChild(b)}
