@@ -300,6 +300,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .nextl:hover{background:#D49C36}
 .dbar button{white-space:nowrap}
 @media(max-width:560px){.dbar .lg{display:none}.dbar .back,.nextl{padding:0 14px}}
+@media(max-width:560px){.dnav{gap:8px}.dbar.three .shl,.dbar.three .fll{display:none}.dbar.three .back,.dbar.three .nextl{padding:0 12px}}
 .share{position:relative;display:flex;align-items:center;gap:10px;flex-direction:row-reverse}
 .shbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:12px;cursor:pointer}
 .shbtn:hover{background:#E8EEF6}
@@ -637,7 +638,7 @@ function daysListed(x){if(!x.ld)return null;const d=Math.floor((Date.now()-new D
 function listedOn(x){if(!x.ld)return "";const [y,m,d]=x.ld.split("-");return `${m}/${d}/${y}`}
 function isNew(x){const d=daysListed(x);return d!=null&&d<=7&&(x.s||"Active")==="Active"&&(!x.ms||x.ms==="Active")}
 /* ---------- share a listing ---------- */
-function shareHtml(n){return `<div class="share"><button class="shbtn" id="shBtn${n}" type="button" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
+function shareHtml(n){return `<div class="share"><button class="shbtn" id="shBtn${n}" type="button" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="shl">Share</span></button>
         <div class="shmenu hidden" id="shMenu${n}" role="menu"><a role="menuitem" id="shMail${n}" href="#">Email</a><button role="menuitem" type="button" id="shCopy${n}">Copy link</button></div>
         <span class="shmsg" id="shMsg${n}" role="status"></span></div>`}
 function shareUrl(x){const u=new URL(location.href);u.search="";u.hash="#/listing/"+x.mls;return u.href}
@@ -1110,14 +1111,19 @@ function mapView(on){   // List (default) or Map + list
 }
 
 /* ---------- detail ---------- */
-// "Next listing" follows the search results in the order the viewer sorted them
-function nextOf(x){const r=inView(),i=r.findIndex(y=>y.k===x.k);return i>=0&&i<r.length-1?r[i+1]:null}
-function nextListing(){
-  const n=CURX&&nextOf(CURX);if(!n)return;
+// "Next" and "Previous" follow the search results in the order the viewer sorted them.
+// Previous shows only after the viewer has used Next (STEPS counts how far forward they've gone).
+let STEPS=0;
+function stepOf(x,d){const r=inView(),i=r.findIndex(y=>y.k===x.k),j=i+d;return i>=0&&j>=0&&j<r.length?r[j]:null}
+const nextOf=x=>stepOf(x,1);
+function stepListing(d){
+  const n=CURX&&stepOf(CURX,d);if(!n)return;
+  STEPS=Math.max(0,STEPS+d);
   history.replaceState(null,"","#/listing/"+n.mls);   // swap in place, so Back to search still returns to the results
   const i=inView().indexOf(n),pg=Math.floor(i/PER)+1;if(pg!==page){page=pg;listY=0;drawList()}
   showDetail(n.mls);window.scrollTo(0,0);
 }
+const nextListing=()=>stepListing(1),prevListing=()=>stepListing(-1);
 async function showDetail(k){
   const x=ALL.find(y=>y.k===k)||ALL.find(y=>String(y.mls)===k);   // links use the MLS #; older links used the internal key
   if(x)k=x.k;
@@ -1132,8 +1138,8 @@ async function showDetail(k){
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
   $("vDetail").innerHTML=`
-    <div class="dbar"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
-      <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Flyer<span class="lg"> (PDF)</span></span></button>${shareHtml("")}</div></div>
+    <div class="dbar${STEPS>0&&stepOf(x,-1)?" three":""}"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${STEPS>0&&stepOf(x,-1)?`<button class="nextl" type="button" onclick="prevListing()"><span>‹ Prev<span class="lg">ious</span></span></button>`:""}${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
+      <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer" aria-label="Flyer (PDF)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="fll">Flyer<span class="lg"> (PDF)</span></span></button>${shareHtml("")}</div></div>
     <div class="gal">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
       ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
@@ -1305,7 +1311,7 @@ window.addEventListener("hashchange",closeViewer);
 let scrollY0=0;
 function route(){
   const m=location.hash.match(/^#\/listing\/(\w+)/);
-  if(m){fromSearch=lastView==="search";lastView="detail";scrollY0=window.scrollY;listY=$("list").scrollTop;document.body.classList.remove("app");$("vSearch").classList.add("hidden");$("vDetail").classList.remove("hidden");showDetail(m[1]);window.scrollTo(0,0)}
+  if(m){STEPS=0;fromSearch=lastView==="search";lastView="detail";scrollY0=window.scrollY;listY=$("list").scrollTop;document.body.classList.remove("app");$("vSearch").classList.add("hidden");$("vDetail").classList.remove("hidden");showDetail(m[1]);window.scrollTo(0,0)}
   else{lastView="search";$("vDetail").classList.add("hidden");$("vSearch").classList.remove("hidden");document.body.classList.add("app");if(map){map.invalidateSize();if(needFit){const h=needFit==="home";needFit=false;h?goHome():fitTo(CUR)}}window.scrollTo(0,scrollY0);$("list").scrollTop=listY}
 }
 window.addEventListener("hashchange",route);
