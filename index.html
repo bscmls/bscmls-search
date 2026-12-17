@@ -551,7 +551,8 @@ const dayKey=s=>s.slice(0,10);
 const dayLabel=k=>new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 function tm(s){const t=d(s);let h=t.getHours(),m=t.getMinutes(),ap=h>=12?"pm":"am";h=h%12||12;return h+(m?":"+String(m).padStart(2,"0"):"")+ap}
 function range(o){let a=tm(o.start),b=tm(o.end);if(a.slice(-2)===b.slice(-2))a=a.slice(0,-2);return a+"–"+b}
-const photo=(k,n)=>PHOTO_BASE?`${PHOTO_BASE}/${k}/${n}`:"";
+const PV={};   // ListingKey -> photo version; a new version makes the photo service and browsers load the new photo
+const photo=(k,n)=>PHOTO_BASE?`${PHOTO_BASE}/${k}/${n}${PV[k]?"?v="+PV[k]:""}`:"";
 const HOME=[45.62,-111.12];  // default view: Gallatin County, centered near Bozeman
 function goHome(){map.invalidateSize();map.setView(HOME,(window.innerWidth<=900||$("map").offsetWidth<700)?8:9,{animate:false})}
 const hasPin=x=>x.a&&x.la>=44.3&&x.la<=49.1&&x.lo>=-116.1&&x.lo<=-104;  // inside Montana; bad pins are skipped
@@ -1131,8 +1132,8 @@ async function showDetail(k){
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
   $("vDetail").innerHTML=`
-    <div class="dbar"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''">‹ Back<span class="lg"> to search</span></button>${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()">Next<span class="lg"> listing</span> ›</button>`:""}</div>
-      <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Flyer<span class="lg"> (PDF)</span></button>${shareHtml("")}</div></div>
+    <div class="dbar"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
+      <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Flyer<span class="lg"> (PDF)</span></span></button>${shareHtml("")}</div></div>
     <div class="gal">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
       ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
@@ -1312,6 +1313,7 @@ window.addEventListener("hashchange",route);
 fetch("data/listings.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{
   const now=new Date();
   ALL=j.items.map(x=>({...x,oh:(x.oh||[]).filter(o=>d(o.end)>now).sort((a,b)=>d(a.start)-d(b.start))}));
+  ALL.forEach(x=>{if(x.pv)PV[x.k]=x.pv});
   if(j.updated)UPD="Last updated "+new Date(j.updated).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+".";
   document.querySelectorAll(".upd").forEach(e=>e.textContent=UPD);
   cityCenters();setup();route();
