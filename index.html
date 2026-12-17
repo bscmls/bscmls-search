@@ -282,16 +282,16 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .rsec{scroll-margin-top:16px}
 #vDetail h2.sec{scroll-margin-top:16px}
 @media (min-width:1180px){
-  #vDetail{max-width:1720px;display:grid;grid-template-columns:165px minmax(0,1fr);column-gap:24px;padding:16px 24px 8px}
+  #vDetail{max-width:1720px;display:grid;grid-template-columns:140px minmax(0,1fr);column-gap:24px;padding:16px 24px 8px}
   #vDetail>*{grid-column:2}
-  #vDetail>.drail{grid-column:1;grid-row:1 / span 10;align-self:start;position:sticky;top:100px;display:flex;flex-direction:column;gap:9px}
-  .drail button{width:100%;height:34px;border-radius:8px;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 2px 6px rgba(16,30,54,.18);transition:transform .2s,box-shadow .2s,background .2s}
+  #vDetail>.drail{grid-column:1;grid-row:1 / span 10;align-self:start;position:sticky;top:100px;display:flex;flex-direction:column;gap:7px}
+  .drail button{width:100%;height:28px;border-radius:7px;font:inherit;font-weight:600;font-size:11.5px;cursor:pointer;box-shadow:0 2px 6px rgba(16,30,54,.18);transition:transform .2s,box-shadow .2s,background .2s}
   .drail .back{display:block;margin:0;padding:0 12px;background:var(--navy);color:#fff;border:0}
   .drail .nextl{display:block;padding:0 12px}
-  .rsecs{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+  .rsecs{display:flex;flex-direction:column;gap:7px;margin-top:5px}
   .rsec{background:#EEF2F7;color:var(--navy);border:1px solid #D3DDEA}
   .rsec:hover{background:#E2E9F2}
-  .rsec.on{transform:translateX(6px);background:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(16,30,54,.25)}
+  .rsec.on{transform:translateX(5px);background:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(16,30,54,.25)}
   #vDetail>.gal{grid-row:1}
   #vDetail>.dbar{grid-row:2;align-self:start;justify-self:end;margin:22px 368px 0 0;position:relative;z-index:2}
   #vDetail>.dbar .dnav{display:none}
@@ -300,7 +300,7 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
   /* header stays at the top while you scroll the listing */
   body:not(.app) header.top{position:sticky;top:0;z-index:1200}
   #vDetail .side{top:100px}
-  #vDetail h2.sec{scroll-margin-top:100px}
+  #vDetail h2.sec,#sPhotos{scroll-margin-top:100px}
 }
 @media (max-width:980px){.dtop{grid-template-columns:1fr}.side{position:static}.pin2{display:none}}
 @media (max-width:600px){.gal{grid-template-columns:1fr}.gside{display:none}.seeall{right:10px;bottom:10px;padding:8px 12px;font-size:13.5px}.kv{grid-template-columns:1fr}.dprice{font-size:26px}}
@@ -1168,7 +1168,7 @@ async function showDetail(k){
     ["HOA dues",det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter"):""],
     ["Annual taxes",det.tax?money(det.tax):""],["Subdivision",det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:""],["County",det.county]].filter(r=>r[1]!==""&&r[1]!=null);
   const feat=Object.entries(f).filter(([,v])=>v&&v!=="None").map(([kk,v])=>[kk,words(v)]);
-  const hasPrev=STEPS>0&&stepOf(x,-1),secs=[[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length,"sFeat","Features"],[x.a&&x.la,"sLoc","Location"]].filter(q=>q[0]);
+  const hasPrev=STEPS>0&&stepOf(x,-1),secs=[[1,"sPhotos","Photos"],[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length,"sFeat","Features"],[x.a&&x.la,"sLoc","Location"]].filter(q=>q[0]);
   $("vDetail").innerHTML=`
     <nav class="drail" aria-label="Listing">
       <button class="back" type="button" onclick="fromSearch?history.back():location.hash=''">‹ Back to search</button>
@@ -1178,7 +1178,7 @@ async function showDetail(k){
     </nav>
     <div class="dbar${STEPS>0&&stepOf(x,-1)?" three":""}"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${STEPS>0&&stepOf(x,-1)?`<button class="nextl" type="button" onclick="prevListing()"><span>‹ Prev<span class="lg">ious</span></span></button>`:""}${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
       <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer" aria-label="Flyer (PDF)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="fll">Flyer<span class="lg"> (PDF)</span></span></button>${shareHtml("")}</div></div>
-    <div class="gal">
+    <div class="gal" id="sPhotos">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
       ${gal.n>=5?`<div class="gside g4">${[2,3,4,5].map(i=>`<div data-p="${i}">${img(photo(k,i),"")}</div>`).join("")}</div>`
         :`<div class="gside">${[2,3].map(i=>`<div ${i<=gal.n?`data-p="${i}"`:""}>${i<=gal.n?img(photo(k,i),""):""}</div>`).join("")}</div>`}
