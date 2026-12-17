@@ -193,6 +193,7 @@ body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gside.g4{grid-template-columns:1fr 1fr}
 .gside>div{position:relative;background:#DCE3EC}
 .gside img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (min-width:601px){.gal{grid-template-columns:1.25fr 1fr;aspect-ratio:3/1;max-height:520px}.gmain{aspect-ratio:auto}}   /* shorter panel, like Zillow */
 .gal [data-p]{cursor:zoom-in}.gal .seeall{cursor:pointer}.gal [data-p]:hover img{filter:brightness(.92)}
 .seeall{position:absolute;z-index:2;right:14px;bottom:14px;display:flex;align-items:center;gap:8px;border:0;border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:14.5px;padding:10px 16px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .seeall svg{width:16px;height:16px;fill:var(--navy)}
@@ -570,7 +571,7 @@ const avatar=(x,sz)=>`<span class="av ${sz}">${initials(x.ag)}${x.ap&&PHOTO_BASE
 const SRC="Source: Big Sky Country MLS";
 const addrOf=x=>x.a?esc(x.a):"Address withheld by seller";
 // a photo that fails gets one more try 2 seconds later (Trestle sometimes asks us to slow down) before showing "Photo unavailable"
-function imgRetry(im){if(im.dataset.tried){im.remove();return}im.dataset.tried=1;const u=im.src;setTimeout(()=>{im.src=u+(u.includes("?")?"&":"?")+"r=1"},2000)}
+function imgRetry(im){if(im.dataset.tried){im.remove();return}im.dataset.tried=1;im.style.opacity=0;im.onload=()=>{im.style.opacity=""};const u=im.src;setTimeout(()=>{im.src=u+(u.includes("?")?"&":"?")+"r=1"},2000)}
 function img(src,alt){return src?`<div class="none">Photo unavailable</div><img src="${src}" alt="${esc(alt)}" loading="lazy" onerror="imgRetry(this)">`:`<div class="none">Photo coming soon</div>`}
 function opt(sel,items){sel.insertAdjacentHTML("beforeend",items.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join(""))}
 function pvMore(x){   // year built + subdivision for the photo viewer
