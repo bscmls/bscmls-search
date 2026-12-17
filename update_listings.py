@@ -4,7 +4,7 @@ Runs in GitHub Actions every 6 hours. Trestle credentials come from repository s
 Writes:
   data/listings.json            one small summary row per listing (search, cards, map)
   data/details/<ListingKey>.json remarks and features for the listing detail page
-Photos are not stored here; the photo service (Cloudflare Worker) serves them.
+Photos are not stored here; the photo service (Cloudflare Worker) serves them. fill_photos.py keeps its stored copies current.
 
 IDX display rules applied here:
   * BSCMLS listings only (OriginatingSystemSubName SWMT_BSC): Active, contingent and under-contract statuses
@@ -27,7 +27,7 @@ OUT = "data"
 SUMMARY = ("ListingKey,ListingId,UnparsedAddress,City,PostalCode,ListPrice,BedroomsTotal,BathroomsTotalInteger,"
            "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,MlsStatus,DaysOnMarket,ListingContractDate,OriginalEntryTimestamp,Latitude,Longitude,"
            "ListAgentFullName,ListAgentKey,ListOfficeKey,ListOfficeName,ListOfficePhone,PhotosCount,SubdivisionName,InternetEntireListingDisplayYN,"
-           "InternetAddressDisplayYN")
+           "InternetAddressDisplayYN,PhotosChangeTimestamp")
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
           "Heating,Cooling,Appliances,InteriorFeatures,ExteriorFeatures,Flooring,View,WaterSource,Sewer,LotFeatures,"
           "Basement,ParkingFeatures,Roof,ConstructionMaterials,NewConstructionYN,VirtualTourURLUnbranded,Levels,"
@@ -142,6 +142,14 @@ def suggestions(items):
     }
 
 
+def photo_version(s):
+    """Photo-change time as a number; the photo service replaces its stored copy when this changes."""
+    try:
+        return int(dt.datetime.fromisoformat(s).timestamp()) if s else 0
+    except ValueError:
+        return 0
+
+
 def fix_time(s):
     """Agents sometimes enter 12:00 or 1:30 as AM when they mean PM. No public open house starts
     between midnight and 7 am, so treat those hours as PM."""
@@ -203,7 +211,7 @@ def main():
             "ag": p.get("ListAgentFullName") or "", "of": p.get("ListOfficeName") or "",
             "ak": p.get("ListAgentKey") or "", "ap": 1 if p.get("ListAgentKey") in photos else 0,
             "op": phone(p.get("ListOfficePhone")), "ou": sites.get(p.get("ListOfficeKey"), ""),
-            "pc": p.get("PhotosCount") or 0, "sd": p.get("SubdivisionName") or "",
+            "pc": p.get("PhotosCount") or 0, "pv": photo_version(p.get("PhotosChangeTimestamp")), "sd": p.get("SubdivisionName") or "",
             "oh": sorted(oh.get(k, []), key=lambda o: o["start"]),
             **extras(p),
         })
