@@ -28,7 +28,7 @@ SUMMARY = ("ListingKey,ListingId,UnparsedAddress,City,PostalCode,ListPrice,Bedro
            "LivingArea,LotSizeAcres,PropertyType,PropertySubType,StandardStatus,MlsStatus,DaysOnMarket,ListingContractDate,OriginalEntryTimestamp,Latitude,Longitude,"
            "ListAgentFullName,ListAgentKey,ListOfficeKey,ListOfficeName,ListOfficePhone,PhotosCount,SubdivisionName,InternetEntireListingDisplayYN,"
            "InternetAddressDisplayYN,PhotosChangeTimestamp")
-# extra public fields shown on the listing page (Property facts, Features, Utilities & land, HOA & community, Financial)
+# extra public fields shown on the listing page (Property facts + Financials, Features + Utilities and land, Neighborhood)
 MORE = ["ParcelNumber", "Zoning", "ZoningDescription", "ArchitecturalStyle", "Stories", "BuilderName",
         "AboveGradeFinishedArea", "BelowGradeFinishedArea", "BathroomsFull", "BathroomsThreeQuarter", "BathroomsHalf",
         "LotSizeSquareFeet", "LotSizeDimensions", "FrontageLength", "ElementarySchool", "HighSchool", "ElementarySchoolDistrict",
@@ -37,7 +37,7 @@ MORE = ["ParcelNumber", "Zoning", "ZoningDescription", "ArchitecturalStyle", "St
         "Utilities", "Electric", "IrrigationWaterRightsYN", "IrrigationSource", "RoadSurfaceType", "RoadFrontageType",
         "Topography", "WaterfrontFeatures", "PossibleUse", "CurrentUse",
         "AssociationFeeIncludes", "AssociationAmenities", "CommunityFeatures", "PetsAllowed",
-        "TaxYear", "ListingTerms", "Possession", "GrossIncome", "NetOperatingIncome", "BusinessType", "NumberOfUnitsTotal"]
+        "TaxYear", "ListingTerms", "Ownership"]
 DETAIL = ("PublicRemarks,YearBuilt,GarageSpaces,AssociationFee,AssociationFeeFrequency,TaxAnnualAmount,CountyOrParish,"
           "Heating,Cooling,Appliances,InteriorFeatures,ExteriorFeatures,Flooring,View,WaterSource,Sewer,LotFeatures,"
           "Basement,ParkingFeatures,Roof,ConstructionMaterials,NewConstructionYN,VirtualTourURLUnbranded,Levels,"
