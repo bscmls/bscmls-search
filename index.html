@@ -301,6 +301,10 @@ h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;bac
 .dbar button{white-space:nowrap}
 @media(max-width:560px){.dbar .lg{display:none}.dbar .back,.nextl{padding:0 14px}}
 @media(max-width:560px){.dnav{gap:8px}.dbar.three .shl,.dbar.three .fll{display:none}.dbar.three .back,.dbar.three .nextl{padding:0 12px}}
+.dbar .back,.dbar .nextl,.dbar .shbtn{box-shadow:0 2px 5px rgba(16,30,54,.18)}
+@media(max-width:560px){.dbar.three{margin-top:16px}.dbar.three #flyBtn,.dbar.three #shBtn{position:relative;overflow:visible}
+.dbar.three #flyBtn::before,.dbar.three #shBtn::before{position:absolute;left:0;right:0;bottom:100%;margin-bottom:3px;text-align:center;font-size:10px;font-weight:600;color:var(--muted,#5b6b82);letter-spacing:.02em}
+.dbar.three #flyBtn::before{content:"Flyer"}.dbar.three #shBtn::before{content:"Share"}}
 .share{position:relative;display:flex;align-items:center;gap:10px;flex-direction:row-reverse}
 .shbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:12px;cursor:pointer}
 .shbtn:hover{background:#E8EEF6}
@@ -565,7 +569,9 @@ const initials=n=>String(n||"").split(/\s+/).filter(Boolean).map(w=>w[0]).slice(
 const avatar=(x,sz)=>`<span class="av ${sz}">${initials(x.ag)}${x.ap&&PHOTO_BASE?`<img src="${PHOTO_BASE}/agent/${x.ak}" alt="${esc(x.ag)}" loading="lazy" onerror="this.remove()">`:""}</span>`;
 const SRC="Source: Big Sky Country MLS";
 const addrOf=x=>x.a?esc(x.a):"Address withheld by seller";
-function img(src,alt){return src?`<div class="none">Photo unavailable</div><img src="${src}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()">`:`<div class="none">Photo coming soon</div>`}
+// a photo that fails gets one more try 2 seconds later (Trestle sometimes asks us to slow down) before showing "Photo unavailable"
+function imgRetry(im){if(im.dataset.tried){im.remove();return}im.dataset.tried=1;const u=im.src;setTimeout(()=>{im.src=u+(u.includes("?")?"&":"?")+"r=1"},2000)}
+function img(src,alt){return src?`<div class="none">Photo unavailable</div><img src="${src}" alt="${esc(alt)}" loading="lazy" onerror="imgRetry(this)">`:`<div class="none">Photo coming soon</div>`}
 function opt(sel,items){sel.insertAdjacentHTML("beforeend",items.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join(""))}
 function pvMore(x){   // year built + subdivision for the photo viewer
   const det=CURDET||{},yb=det.yb||x.yb,sd=det.subd||x.sd;

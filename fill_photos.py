@@ -38,7 +38,7 @@ def main():
     todo = s["missing"]
     print(f"{s['stored']} stored, {s['removed']} removed, {len(todo)} to fetch")
     t0, ok, done = time.time(), 0, 0
-    with ThreadPoolExecutor(4) as pool:          # 4 at a time, gentle on Trestle
+    with ThreadPoolExecutor(2) as pool:          # 2 at a time, so visitors' photos still get through
         for i in range(0, len(todo), 100):
             if time.time() - t0 > 40 * 60:     # leave room before the next hourly run; the rest go next time
                 print("time limit; the rest go next run"); break
