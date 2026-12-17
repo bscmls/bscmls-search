@@ -238,6 +238,7 @@ body.mapon .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stat{padding:4px 0}.stat+.stat{border-left:.75px solid #1b2c4a;padding-left:20px}
 .stat b{display:block;font-size:19px;color:var(--navy)}
 .stat span{font-size:12px;color:var(--muted)}
+.dsubd{font-size:14px;color:var(--text);margin-top:2px}.dsubd b{font-weight:600;color:var(--navy)}.pin2 .dsubd{font-size:13px}
 h3.subsec{font-size:15px;color:var(--navy);margin:20px 0 6px;padding-bottom:5px;border-bottom:2px solid var(--gold);display:inline-block}
 h2.sec{font-size:19px;color:var(--navy);margin:28px 0 12px;padding:10px 16px;background:#E8EEF6;border:1px solid #D3DDEA;border-radius:8px}
 .remarks{font-size:15px;line-height:1.65;white-space:pre-line}
@@ -1203,6 +1204,7 @@ async function showDetail(k){
   gal={i:1,n:Math.max(1,x.pc||1),k};CURX=x;CURDET=det;
   {const nx=nextOf(x);if(nx&&nx.pc&&PHOTO_BASE)(new Image()).src=photo(nx.k,1)}   // so Next listing opens with its photo ready
   const f=det.f||{},sub=subName(x.t,x.st),m=det.m||{};
+  const subd=det.subd&&!/^(other|none)$/i.test(det.subd)?det.subd:"",subdHtml=subd?`<div class="dsubd">Subdivision: <b>${esc(subd)}</b></div>`:"";
   const hoaTxt=det.hoa&&det.hoa[0]?money(det.hoa[0])+" / "+det.hoa[1].toLowerCase().replace("annually","year").replace("monthly","month").replace("quarterly","quarter").replace("semiannually","6 months"):"";
   const sqft=n=>n?Math.round(n).toLocaleString("en-US")+" sq ft":"";
   const baths=[m.BathroomsFull&&m.BathroomsFull+" full",m.BathroomsThreeQuarter&&m.BathroomsThreeQuarter+" ¾",m.BathroomsHalf&&m.BathroomsHalf+" half"].filter(Boolean).join(" · ");
@@ -1248,7 +1250,7 @@ async function showDetail(k){
     <div class="dtop"><div>
       <div class="dheadrow"><div class="dhead">
       <div class="dprice">${priceOf(x)}${statPill(x)}</div>${leaseNote(x)}<div class="ptype" style="font-size:15px">${esc(typeLine(x))}</div>
-      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
+      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>${subdHtml}
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>
       <div class="stats">
         ${!isLand(x)&&x.bd!=null?`<div class="stat">${ICO.bed}<b>${x.bd}</b><span>Beds</span></div>`:""}
@@ -1270,7 +1272,7 @@ async function showDetail(k){
         <div class="agent">${avatar(x,"l")}<div><div class="nm">${esc(x.ag||"")}</div>${phoneHtml(x)}</div></div><div id="aphTs"></div>
         <div class="brk"><b>${esc(x.of||"")}</b>${x.op?`<br>${tel(x.op)}`:""}${x.ou&&site(x.ou)?`<br>${site(x.ou)}`:""}</div>
         ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
-      <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="ptype">${esc(typeLine(x))}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div><div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>${shareHtml("2")}</div>
+      <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="ptype">${esc(typeLine(x))}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>${subdHtml}<div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>${shareHtml("2")}</div>
     </div></div>
     <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);wirePhone(x);wireRail();placeBtns();
@@ -1401,7 +1403,7 @@ function openViewer(i){
     <aside class="pvr">
       <div class="dprice">${priceOf(x)}</div>${leaseNote(x)}<div class="ptype">${esc(typeLine(x))}</div>
       <div class="pvfacts">${factsHtml(x)}</div>
-      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>
+      <div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>${det.subd&&!/^(other|none)$/i.test(det.subd)?`<div class="dsubd">Subdivision: <b>${esc(det.subd)}</b></div>`:""}
       ${pvMore(x)}
       <div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div>
       ${x.oh.length?`<hr><div class="ohrow"><b>Open house</b><span>${dayLabel(dayKey(x.oh[0].start))} · ${range(x.oh[0])}</span></div>`:""}
