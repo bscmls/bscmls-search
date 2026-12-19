@@ -1197,7 +1197,7 @@ function mapView(on){   // List (default) or Map + list
 
 /* ---------- detail ---------- */
 // "Next" and "Previous" follow the search results in the order the viewer sorted them.
-// Previous shows only after the viewer has used Next (STEPS counts how far forward they've gone).
+// Previous shows on every listing except the first result.
 let STEPS=0;
 function stepOf(x,d){const r=inView(),i=r.findIndex(y=>y.k===x.k),j=i+d;return i>=0&&j>=0&&j<r.length?r[j]:null}
 const nextOf=x=>stepOf(x,1);
@@ -1244,7 +1244,7 @@ async function showDetail(k){
   const fin=[["Price per sq ft",ppsf],["Annual taxes",det.tax?money(det.tax)+(m.TaxYear?" ("+m.TaxYear+")":""):""],
     ["Listing terms",val(m.ListingTerms)],["Ownership",val(m.Ownership)]].filter(r=>r[1]);
   const inV=inView(),posI=inV.findIndex(y=>y.k===x.k),posTxt=posI>=0&&inV.length>1?`Listing ${(posI+1).toLocaleString("en-US")}/${inV.length.toLocaleString("en-US")}`:"";
-  const hasPrev=STEPS>0&&stepOf(x,-1),secs=[[1,"sPhotos","Photos"],[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length||util.length,"sFeat","Features"],[hood.length||(x.a&&x.la),"sLoc","Neighborhood"]].filter(q=>q[0]);
+  const hasPrev=stepOf(x,-1),secs=[[1,"sPhotos","Photos"],[det.r,"sAbout","About"],[1,"sFacts","Facts"],[feat.length||util.length,"sFeat","Features"],[hood.length||(x.a&&x.la),"sLoc","Neighborhood"]].filter(q=>q[0]);
   $("vDetail").innerHTML=`
     ${posTxt?`<div class="dpos dpos-m">${posTxt}</div>`:""}
     <nav class="drail" aria-label="Listing">
@@ -1256,7 +1256,7 @@ async function showDetail(k){
       <div class="rsecs">${secs.map(q=>`<button class="rsec" type="button" data-s="${q[1]}">${q[2]}</button>`).join("")}</div>
       <div class="rbtns" id="rBtns"></div>
     </nav>
-    <div class="dbar${STEPS>0&&stepOf(x,-1)?" three":""}"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${STEPS>0&&stepOf(x,-1)?`<button class="nextl" type="button" onclick="prevListing()"><span>‹ Prev<span class="lg">ious</span></span></button>`:""}${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
+    <div class="dbar${stepOf(x,-1)?" three":""}"><div class="dnav"><button class="back" onclick="fromSearch?history.back():location.hash=''"><span>‹ Back<span class="lg"> to search</span></span></button>${stepOf(x,-1)?`<button class="nextl" type="button" onclick="prevListing()"><span>‹ Prev<span class="lg">ious</span></span></button>`:""}${nextOf(x)?`<button class="nextl" type="button" onclick="nextListing()"><span>Next<span class="lg"> listing</span> ›</span></button>`:""}</div>
       <div class="dbtns"><button class="shbtn" id="flyBtn" type="button" title="Print or save a one-page flyer" aria-label="Flyer (PDF)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="fll">Flyer<span class="lg"> (PDF)</span></span></button>${shareHtml("")}</div></div>
     <div class="gal" id="sPhotos">
       <div class="gmain" data-p="1">${img(photo(k,1),"Photo 1")}${gal.n>1?`<button class="seeall" type="button" data-p="1"><svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>See all ${gal.n} photos</button>`:""}</div>
