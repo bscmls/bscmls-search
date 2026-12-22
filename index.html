@@ -929,7 +929,7 @@ function wireAI(){
 /* search box: example searches typed into the placeholder */
 function rotatePlaceholder(el){
   // types each example into the placeholder, holds ~2s, backspaces quickly, types the next; ends back on the first line; pauses while the visitor is typing
-  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “3 bed house in Bozeman”","Try “condo in Big Sky”","Try “home under $400k”","Try “fixer upper”"];
+  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “2 beds, 3 baths, under $800k”","Try “lots in Gallatin County over 1 acre”","Try “condo in Big Sky”"];
   el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   let i=0,n=ex[0].length,dir=-1;
   const tick=()=>{
@@ -1099,12 +1099,16 @@ function card(x){
 function draw(refit,home){
   CUR=filtered();
   if(home){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!MAPON)needFit="home";else goHome();drawList();return}
-  if(refit!==false){buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!MAPON)needFit=true;else fitTo(CUR)}
+  if(refit!==false){AREA=null;buildMarkers(CUR);if($("vSearch").classList.contains("hidden")||!MAPON)needFit=true;else fitTo(CUR)}
   drawList();
 }
+let AREA=null;   // map area kept when switching from Map to List (cleared by "Show all" or a new search)
 function inView(){
+  if(!MAPON&&AREA&&!EXACT)return inBounds(AREA);
   if(EXACT||!MAPON||!$("fBounds").checked||!map||!map._loaded)return CUR;
-  const b=map.getBounds();
+  return inBounds(map.getBounds());
+}
+function inBounds(b){
   // listings with no pin (address withheld by seller, or no location) are placed by their city's center
   return CUR.filter(x=>{if(hasPin(x))return b.contains([x.la,x.lo]);const c=ctr(x);return !!c&&b.contains(c)});
 }
@@ -1112,7 +1116,8 @@ function drawList(){
   const r=inView(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   const n=r.length.toLocaleString("en-US");
   $("mCount").textContent=`${CUR.length.toLocaleString("en-US")} matching listing${CUR.length===1?"":"s"}`;
-  $("count").innerHTML=r.length?`<b>${n}</b> listing${r.length>1?"s":""}${MAPON&&$("fBounds").checked&&!EXACT?" in this map area":""}`:"";
+  $("count").innerHTML=r.length?`<b>${n}</b> listing${r.length>1?"s":""}${MAPON&&$("fBounds").checked&&!EXACT?" in this map area":""}${!MAPON&&AREA&&!EXACT?` in the map area · <a href="#" id="allArea">Show all</a>`:""}`:(!MAPON&&AREA&&!EXACT?`No listings in the map area · <a href="#" id="allArea">Show all</a>`:"");
+  {const a=$("allArea");if(a)a.onclick=e=>{e.preventDefault();AREA=null;page=1;drawList()}}
   const sl=r.slice((page-1)*PER,page*PER);
   $("grid").innerHTML=sl.length?sl.map(card).join(""):`<div class="empty">No listings here. Try zooming out, moving the map, or widening your filters.</div>`;
   $("grid").querySelectorAll(".card .ph img").forEach((im,n)=>{if(n<8){im.loading="eager";if(n<4)im.fetchPriority="high"}});
@@ -1170,6 +1175,8 @@ function fitTo(r){
 }
 let MAPON=false;
 function mapView(on){   // List (default) or Map + list
+  if(!on&&MAPON&&$("fBounds").checked&&map&&map._loaded&&!EXACT)AREA=map.getBounds();   // List keeps the area you zoomed to
+  if(on)AREA=null;
   MAPON=on;document.body.classList.toggle("mapon",on);
   $("bMap").classList.toggle("on",on);$("bList").classList.toggle("on",!on);
   $("bMap").setAttribute("aria-pressed",on);$("bList").setAttribute("aria-pressed",!on);
