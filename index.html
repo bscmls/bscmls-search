@@ -470,8 +470,8 @@ select::-ms-expand{display:none}
 <!-- SEARCH VIEW -->
 <div id="vSearch">
   <div class="fbar">
-    <div class="fhint">Search by address, city, ZIP or MLS # – or just describe what you're looking for and press Enter.</div>
-    <div class="kw"><input type="search" id="fKw" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
+    <div class="fhint">Search by address, city, ZIP, neighborhood or MLS # – or just describe what you're looking for and press Enter.</div>
+    <div class="kw"><input type="search" id="fKw" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP, neighborhood or MLS #" aria-label="Search"><button type="button" class="kwx" id="kwx" aria-label="Clear search" hidden>&times;</button></div>
     <select id="fCounty" name="f2" autocomplete="off" aria-label="County"><option value="">All counties</option></select>
     <select id="fCity" name="f3" autocomplete="off" aria-label="City"><option value="">All cities</option></select>
     <div class="ptwrap"><button type="button" class="selbtn" id="fTypeBtn" aria-haspopup="true" aria-expanded="false">All property types</button><div class="ptpanel" id="ptPanel" hidden></div></div>
@@ -929,7 +929,7 @@ function wireAI(){
 /* search box: example searches typed into the placeholder */
 function rotatePlaceholder(el){
   // types each example into the placeholder, holds ~2s, backspaces quickly, types the next; ends back on the first line; pauses while the visitor is typing
-  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “2 beds, 3 baths, under $800k”","Try “lots in Gallatin County over 1 acre”","Try “condo in Big Sky”"];
+  if(!el)return;const ex=["Address, city, ZIP, neighborhood or MLS #","Try “2 beds, 3 baths, under $800k”","Try “lots in Gallatin County over 1 acre”","Try “condo in Big Sky”"];
   el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   let i=0,n=ex[0].length,dir=-1;
   const tick=()=>{

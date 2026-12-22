@@ -67,6 +67,7 @@
   @media (max-width:900px){.hero .copy{max-width:none}.links{margin-top:24px!important}.scene{width:100%;opacity:.22;right:-30%}.hero{padding:30px 20px 0}.links a{flex:1 1 100%}}
 
 input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+@media (max-width:560px){#q::placeholder{font-size:13px}}
 </style>
 </head>
 <body>
@@ -171,10 +172,10 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
   <div class="copy">
   <h1>Find your place in southwest Montana</h1>
   <p class="lead">The official public property search of <b>Big Sky Country MLS</b></p>
-  <p class="hint">Search by address, city, ZIP or MLS # – or just describe what you're looking for.</p>
+  <p class="hint">Search by address, city, ZIP, neighborhood or MLS # – or just describe what you're looking for.</p>
   <form id="f" autocomplete="off">
     <div class="bar">
-      <input id="q" type="search" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP or MLS #" aria-label="Search for homes">
+      <input id="q" type="search" name="q1" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Address, city, ZIP, neighborhood or MLS #" aria-label="Search for homes">
       <button type="submit"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg><span>Search</span></button>
     </div>
   </form>
@@ -192,7 +193,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
   let IDX = null;
   fetch("data/suggest.json", { cache: "no-store" }).then(r => r.json()).then(j => { IDX = j; }).catch(() => {});
   const q = document.getElementById("q");
-  if (window.innerWidth < 560) q.placeholder = "Address, city, ZIP or MLS #";
+  if (window.innerWidth < 560) q.placeholder = "Address, city, ZIP, neighborhood or MLS #";
   const go = it => {
     const url = SEARCH_PAGE + BSCSuggest.toQuery(it);
     const a = document.createElement("a");  // replaces the whole bscmls.com page (same tab), not just this box
@@ -211,7 +212,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 /* search box: example searches typed into the placeholder */
 function rotatePlaceholder(el){
   // types each example into the placeholder, holds ~2s, backspaces quickly, types the next; ends back on the first line; pauses while the visitor is typing
-  if(!el)return;const ex=["Address, city, ZIP or MLS #","Try “2 beds, 3 baths, under $800k”","Try “lots in Gallatin County over 1 acre”","Try “condo in Big Sky”"];
+  if(!el)return;const ex=["Address, city, ZIP, neighborhood or MLS #","Try “2 beds, 3 baths, under $800k”","Try “lots in Gallatin County over 1 acre”","Try “condo in Big Sky”"];
   el.placeholder=ex[0];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   let i=0,n=ex[0].length,dir=-1;
   const tick=()=>{
