@@ -39,6 +39,7 @@ button,input,select{font:inherit}
 .foot .in{padding:26px 28px;display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justify-content:space-between;font-size:13px}
 .foot img{width:140px;display:block}
 .foot a{color:#fff}
+.foot .notbroker{flex-basis:100%;font-size:12px;color:#AEB8C9;line-height:1.5}
 @media (max-width:1060px){.band span+span{display:none}.top .in{height:auto;grid-template-columns:1fr;justify-items:center;padding:12px 16px;gap:6px}.logo{grid-row:1}.logo img{width:150px}.nav,.nav.right{justify-content:center;flex-wrap:wrap;margin-left:0}.nav a{font-size:13.5px;padding:6px 8px}.nav a.ext{margin-left:0}}
 
 /* phone menu: hamburger on the right, links drop down */
@@ -538,14 +539,14 @@ select::-ms-expand{display:none}
       <h1 id="title" class="vh">Property Search</h1>
       <div class="grid" id="grid"></div>
       <div class="pager" id="pager"></div>
-      <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Listings are courtesy of the listing agent and brokerage shown and may not include every property listed with Big Sky Country MLS. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd"></span></div>
+      <div class="disc">Big Sky Country MLS is not a real estate brokerage and does not represent buyers or sellers. Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Listings are courtesy of the listing agent and brokerage shown and may not include every property listed with Big Sky Country MLS. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd"></span></div>
     </div>
   </div>
 </div>
 
 <!-- DETAIL VIEW -->
 <div id="vDetail" class="hidden"></div>
-<footer class="foot"><div class="in"><img src="logo-white.png" alt="Big Sky Country MLS"><span>&copy; <span id="yr"></span> Big Sky Country MLS · <a href="https://bscmls.com/">bscmls.com</a></span></div></footer>
+<footer class="foot"><div class="in"><img src="logo-white.png" alt="Big Sky Country MLS"><span>&copy; <span id="yr"></span> Big Sky Country MLS · <a href="https://bscmls.com/">bscmls.com</a></span><span class="notbroker">Big Sky Country MLS is not a real estate brokerage and does not represent buyers or sellers. For help buying or selling, contact a licensed real estate professional.</span></div></footer>
 
 <script>
 /* Where photos come from. Leave blank to show placeholders (preview). In production this is the photo service URL. */
@@ -655,7 +656,7 @@ function inqHtml(x){
     <div id="inqTs"></div>
     <button type="submit" class="inqsend">Send message</button>
     <div class="inqmsg" id="inqMsg" role="status"></div>
-    <p class="inqnote">Your message goes directly to the listing agent. BSCMLS does not keep or sell your information.</p>
+    <p class="inqnote">Your message goes directly to the listing agent, who represents the seller. You may want your own buyer&#39;s agent. BSCMLS does not keep or sell your information.</p>
   </form>`;
 }
 let tsLoad=null;
@@ -1297,7 +1298,7 @@ async function showDetail(k){
         ${TS_SITEKEY?inqHtml(x):`<small>Contact the listing brokerage for more information or to schedule a showing.</small>`}</div></div>
       <div class="box pin2" id="pin2" aria-hidden="true"><div class="pin2t"><div class="dprice">${priceOf(x)}</div><div class="ptype">${esc(typeLine(x))}</div><div class="daddr">${addrOf(x)}</div><div class="dcity">${esc(x.c)}, MT ${esc(x.z||"")}</div>${subdHtml}<div class="dmls">MLS #${esc(x.mls)}<br>${SRC}</div></div>${shareHtml("2")}</div>
     </div></div>
-    <div class="disc">Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
+    <div class="disc">Big Sky Country MLS is not a real estate brokerage and does not represent buyers or sellers. Listing information is provided by Big Sky Country MLS and is deemed reliable but not guaranteed. All information should be independently verified by the buyer. Open house dates and times are entered by the listing agent and are subject to change. <span class="upd">${esc(UPD)}</span></div>`;
   wireInq(x);wirePhone(x);wireRail();placeBtns();
   fitStats();
   wireShare(x);
